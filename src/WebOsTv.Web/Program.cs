@@ -2,8 +2,12 @@ using WebOsTv.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var storePath = Path.Combine(AppContext.BaseDirectory, "pywebostv_store.json");
-builder.Services.AddSingleton(new RemoteSession(storePath));
+// Dossier de données stable : ~/WebOsTv.Web/data/webostv.db, indépendant du
+// dossier de sortie du build (Debug/Release), contrairement à AppContext.BaseDirectory.
+var dataDir = Path.Combine(builder.Environment.ContentRootPath, "data");
+var db = new AppDatabase(dataDir);
+builder.Services.AddSingleton(db);
+builder.Services.AddSingleton(new RemoteSession(db));
 
 var app = builder.Build();
 
@@ -12,6 +16,22 @@ app.UseStaticFiles();
 
 app.MapGet("/api/status", (RemoteSession session) =>
     Results.Ok(new { connected = session.IsConnected, host = session.Host }));
+
+app.MapGet("/api/tv-profiles", (AppDatabase db) => Results.Ok(db.ListTvProfiles()));
+
+app.MapGet("/api/keybindings", (AppDatabase db) => Results.Ok(db.GetKeyBindings()));
+
+app.MapPost("/api/keybindings", (AppDatabase db, KeyBindingRequest req) =>
+{
+    db.SetKeyBinding(req.Key, req.Action);
+    return Results.Ok();
+});
+
+app.MapDelete("/api/keybindings/{key}", (AppDatabase db, string key) =>
+{
+    db.DeleteKeyBinding(key);
+    return Results.Ok();
+});
 
 app.MapGet("/api/discover", async () =>
 {
@@ -35,7 +55,22 @@ app.MapPost("/api/connect", async (RemoteSession session, ConnectRequest req) =>
     }
     catch (Exception ex)
     {
-        return Results.Problem(ex.Message);
+        // DIAGNOSTIC TEMPORAIRE : affiche la stack trace complète + les
+        // InnerException en cascade, dans la console serveur ET dans la
+        // réponse HTTP, pour identifier la vraie cause de l'échec de connexion.
+        Console.Error.WriteLine("=== /api/connect a échoué ===");
+        var current = ex;
+        var depth = 0;
+        while (current != null)
+        {
+            Console.Error.WriteLine($"[{depth}] {current.GetType().FullName}: {current.Message}");
+            Console.Error.WriteLine(current.StackTrace);
+            current = current.InnerException;
+            depth++;
+        }
+        Console.Error.WriteLine("=============================");
+
+        return Results.Problem(detail: ex.ToString(), title: ex.GetType().FullName);
     }
 });
 
@@ -185,3 +220,4 @@ record NotifyRequest(string Message);
 record LaunchRequest(string AppId);
 record MoveRequest(int Dx, int Dy, int Drag = 0);
 record ScrollRequest(int Dx, int Dy);
+record KeyBindingRequest(string Key, string Action);

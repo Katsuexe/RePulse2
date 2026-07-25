@@ -1,0 +1,189 @@
+using Microsoft.Data.Sqlite;
+
+namespace WebOsTv.Web
+{
+    public record TvProfile(string Host, string? Alias, bool Secure);
+
+    /// <summary>
+    /// Petite base SQLite embarquée (fichier unique, aucun serveur) qui remplace
+    /// l'ancien store JSON. Deux tables : les profils TV appairées (client_key
+    /// par TV, plus plusieurs TV possibles) et le mapping clavier configurable.
+    /// </summary>
+    public class AppDatabase
+    {
+        private readonly string _connectionString;
+        private readonly object _lock = new();
+
+        public AppDatabase(string dataDir)
+        {
+            Directory.CreateDirectory(dataDir);
+            var dbPath = Path.Combine(dataDir, "webostv.db");
+            _connectionString = $"Data Source={dbPath}";
+            Initialize();
+        }
+
+        private SqliteConnection Open()
+        {
+            var conn = new SqliteConnection(_connectionString);
+            conn.Open();
+            using var pragma = conn.CreateCommand();
+            pragma.CommandText = "PRAGMA foreign_keys = ON;";
+            pragma.ExecuteNonQuery();
+            return conn;
+        }
+
+        private void Initialize()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    CREATE TABLE IF NOT EXISTS tv_profiles (
+                        host        TEXT PRIMARY KEY,
+                        alias       TEXT,
+                        secure      INTEGER NOT NULL DEFAULT 0,
+                        client_key  TEXT,
+                        updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+                    );
+
+                    CREATE TABLE IF NOT EXISTS key_bindings (
+                        key    TEXT PRIMARY KEY,
+                        action TEXT NOT NULL
+                    );
+                    """;
+                cmd.ExecuteNonQuery();
+
+                // Mapping par défaut à la 1ère création, pour que /api/keybindings
+                // ne soit jamais vide sur une base fraîche.
+                using var seedCheck = conn.CreateCommand();
+                seedCheck.CommandText = "SELECT COUNT(*) FROM key_bindings;";
+                var count = (long)(seedCheck.ExecuteScalar() ?? 0L);
+                if (count == 0)
+                {
+                    var defaults = new (string Key, string Action)[]
+                    {
+                        ("ArrowLeft", "LEFT"), ("ArrowRight", "RIGHT"),
+                        ("ArrowUp", "UP"), ("ArrowDown", "DOWN"),
+                        ("Enter", "OK"), ("Escape", "BACK"), ("Backspace", "BACK"),
+                        ("h", "HOME"), ("m", "MUTE"),
+                        ("+", "VOLUMEUP"), ("-", "VOLUMEDOWN"),
+                        ("PageUp", "CHANNELUP"), ("PageDown", "CHANNELDOWN"),
+                        (" ", "PLAY"),
+                    };
+                    foreach (var (key, action) in defaults)
+                    {
+                        using var seed = conn.CreateCommand();
+                        seed.CommandText = "INSERT INTO key_bindings (key, action) VALUES ($key, $action);";
+                        seed.Parameters.AddWithValue("$key", key);
+                        seed.Parameters.AddWithValue("$action", action);
+                        seed.ExecuteNonQuery();
+                    }
+                }
+            }
+        }
+
+        public string? GetClientKey(string host)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT client_key FROM tv_profiles WHERE host = $host;";
+                cmd.Parameters.AddWithValue("$host", host);
+                var result = cmd.ExecuteScalar();
+                return result is null or DBNull ? null : (string)result;
+            }
+        }
+
+        public void SaveTvProfile(string host, bool secure, string? clientKey, string? alias = null)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                // Upsert : conserve l'alias existant si non fourni, met à jour le reste.
+                cmd.CommandText = """
+                    INSERT INTO tv_profiles (host, alias, secure, client_key, updated_at)
+                    VALUES ($host, $alias, $secure, $clientKey, datetime('now'))
+                    ON CONFLICT(host) DO UPDATE SET
+                        alias      = COALESCE($alias, tv_profiles.alias),
+                        secure     = $secure,
+                        client_key = COALESCE($clientKey, tv_profiles.client_key),
+                        updated_at = datetime('now');
+                    """;
+                cmd.Parameters.AddWithValue("$host", host);
+                cmd.Parameters.AddWithValue("$alias", (object?)alias ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("$secure", secure ? 1 : 0);
+                cmd.Parameters.AddWithValue("$clientKey", (object?)clientKey ?? DBNull.Value);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public List<TvProfile> ListTvProfiles()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT host, alias, secure FROM tv_profiles ORDER BY updated_at DESC;";
+                using var reader = cmd.ExecuteReader();
+                var list = new List<TvProfile>();
+                while (reader.Read())
+                {
+                    list.Add(new TvProfile(
+                        reader.GetString(0),
+                        reader.IsDBNull(1) ? null : reader.GetString(1),
+                        reader.GetInt64(2) != 0
+                    ));
+                }
+                return list;
+            }
+        }
+
+        public Dictionary<string, string> GetKeyBindings()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT key, action FROM key_bindings;";
+                using var reader = cmd.ExecuteReader();
+                var map = new Dictionary<string, string>();
+                while (reader.Read())
+                {
+                    map[reader.GetString(0)] = reader.GetString(1);
+                }
+                return map;
+            }
+        }
+
+        public void SetKeyBinding(string key, string action)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO key_bindings (key, action) VALUES ($key, $action)
+                    ON CONFLICT(key) DO UPDATE SET action = $action;
+                    """;
+                cmd.Parameters.AddWithValue("$key", key);
+                cmd.Parameters.AddWithValue("$action", action);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public void DeleteKeyBinding(string key)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "DELETE FROM key_bindings WHERE key = $key;";
+                cmd.Parameters.AddWithValue("$key", key);
+                cmd.ExecuteNonQuery();
+            }
+        }
+    }
+}

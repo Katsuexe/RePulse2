@@ -1,4 +1,3 @@
-using System.Text.Json;
 using WebOsTv;
 
 namespace WebOsTv.Web
@@ -10,7 +9,7 @@ namespace WebOsTv.Web
     /// </summary>
     public class RemoteSession : IAsyncDisposable
     {
-        private readonly string _storePath;
+        private readonly AppDatabase _db;
         private readonly SemaphoreSlim _lock = new(1, 1);
 
         private WebOsTvClient? _client;
@@ -22,9 +21,9 @@ namespace WebOsTv.Web
         public bool IsConnected => _client != null;
         public string? Host { get; private set; }
 
-        public RemoteSession(string storePath)
+        public RemoteSession(AppDatabase db)
         {
-            _storePath = storePath;
+            _db = db;
         }
 
         public async Task ConnectAsync(string host, bool secure)
@@ -34,7 +33,15 @@ namespace WebOsTv.Web
             {
                 await DisconnectInternalAsync();
 
-                var store = LoadStore();
+                // Réutilise la client_key déjà connue pour cette TV (si déjà appairée
+                // précédemment) pour éviter de redemander le pairing à chaque fois.
+                var store = new Dictionary<string, string>();
+                var existingKey = _db.GetClientKey(host);
+                if (existingKey != null)
+                {
+                    store["client_key"] = existingKey;
+                }
+
                 var client = new WebOsTvClient(host, secure);
                 await client.ConnectAsync();
 
@@ -44,7 +51,7 @@ namespace WebOsTv.Web
                     // client_key est réutilisée et l'association est instantanée.
                 }
 
-                SaveStore(store);
+                _db.SaveTvProfile(host, secure, store.TryGetValue("client_key", out var key) ? key : existingKey);
 
                 var input = new InputControl(client);
                 await input.ConnectInputAsync();
@@ -157,30 +164,6 @@ namespace WebOsTv.Web
         {
             var app = new Application(new Dictionary<string, object> { ["id"] = appId });
             return RequireApps().LaunchAsync(app);
-        }
-
-        private Dictionary<string, string> LoadStore()
-        {
-            if (File.Exists(_storePath))
-            {
-                try
-                {
-                    var text = File.ReadAllText(_storePath);
-                    return JsonSerializer.Deserialize<Dictionary<string, string>>(text) ?? new Dictionary<string, string>();
-                }
-                catch { }
-            }
-            return new Dictionary<string, string>();
-        }
-
-        private void SaveStore(Dictionary<string, string> store)
-        {
-            try
-            {
-                var options = new JsonSerializerOptions { WriteIndented = true };
-                File.WriteAllText(_storePath, JsonSerializer.Serialize(store, options));
-            }
-            catch { }
         }
 
         public async ValueTask DisposeAsync()
