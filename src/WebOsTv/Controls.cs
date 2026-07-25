@@ -605,6 +605,63 @@ namespace WebOsTv
         public Task EnterAsync(bool block = true, Action<bool, JsonElement>? callback = null)
             => ExecCommandAsync("ssap://com.webos.service.ime/sendEnterKey", null, block: block, callback: callback);
 
+        /// <summary>
+        /// S'abonne à l'état du clavier virtuel affiché par la TV (ouvert dès
+        /// qu'un champ de saisie a le focus côté TV, fermé sinon). Permet au
+        /// serveur de savoir si les lettres tapées côté PC doivent être
+        /// envoyées comme texte (ssap://.../insertText) ou ignorées.
+        /// Best-effort : selon le firmware, le champ booléen exact varie, on
+        /// couvre donc plusieurs noms connus plutôt qu'un seul.
+        /// </summary>
+        public void SubscribeKeyboardState(Action<bool> onChange)
+        {
+            SubscribeCommand(
+                "keyboard-state",
+                "ssap://com.webos.service.ime/registerRemoteKeyboard",
+                (ok, payload) =>
+                {
+                    if (!ok) return;
+                    onChange(ParseKeyboardVisible(payload));
+                },
+                validateSubscription: false);
+        }
+
+        private static bool ParseKeyboardVisible(JsonElement payload)
+        {
+            if (payload.ValueKind != JsonValueKind.Object) return false;
+
+            // Forme réellement observée sur des TV webOS (cf. traces SSAP publiques) :
+            // {"currentWidget":{"focus":true,"contentType":"text",...},"focusChanged":true}
+            // Le champ disparaît quand le clavier se ferme.
+            if (payload.TryGetProperty("currentWidget", out var widget) && widget.ValueKind == JsonValueKind.Object)
+            {
+                if (widget.TryGetProperty("focus", out var wf) && (wf.ValueKind == JsonValueKind.True || wf.ValueKind == JsonValueKind.False))
+                    return wf.GetBoolean();
+
+                // currentWidget présent mais sans champ "focus" explicite : un
+                // widget de saisie est bien décrit, on considère le clavier ouvert.
+                return true;
+            }
+
+            // Variantes de secours vues dans d'autres implémentations/firmwares.
+            if (payload.TryGetProperty("isVisible", out var v1) && (v1.ValueKind == JsonValueKind.True || v1.ValueKind == JsonValueKind.False))
+                return v1.GetBoolean();
+
+            if (payload.TryGetProperty("focus", out var v2) && (v2.ValueKind == JsonValueKind.True || v2.ValueKind == JsonValueKind.False))
+                return v2.GetBoolean();
+
+            if (payload.TryGetProperty("visibility", out var v3) && v3.ValueKind == JsonValueKind.String)
+            {
+                var s = v3.GetString();
+                return string.Equals(s, "on", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(s, "open", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(s, "true", StringComparison.OrdinalIgnoreCase);
+            }
+
+            // Pas de currentWidget dans la réponse : le clavier n'est pas affiché.
+            return false;
+        }
+
         private async Task SendMouseCommandAsync(string commandPayload)
         {
             if (_mouseWs == null || _mouseWs.State != WebSocketState.Open || _mouseSendLock == null)

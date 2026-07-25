@@ -166,6 +166,26 @@ namespace WebOsTv.Web
             }
         }
 
+        // Dernière TV utilisée (la plus récemment mise à jour) : c'est celle-ci
+        // qu'on retente automatiquement au démarrage du serveur, ou quand le
+        // front-end constate que la session n'est plus connectée.
+        public TvProfile? GetLastTvProfile()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT host, alias, secure FROM tv_profiles ORDER BY updated_at DESC LIMIT 1;";
+                using var reader = cmd.ExecuteReader();
+                if (!reader.Read()) return null;
+                return new TvProfile(
+                    reader.GetString(0),
+                    reader.IsDBNull(1) ? null : reader.GetString(1),
+                    reader.GetInt64(2) != 0
+                );
+            }
+        }
+
         public List<TvProfile> ListTvProfiles()
         {
             lock (_lock)

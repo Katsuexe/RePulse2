@@ -17,9 +17,15 @@ namespace WebOsTv.Web
         private MediaControl? _media;
         private SystemControl? _system;
         private ApplicationControl? _apps;
+        private volatile bool _keyboardVisible;
 
         public bool IsConnected => _client != null;
         public string? Host { get; private set; }
+
+        // Vrai quand la TV affiche son clavier virtuel (champ de saisie
+        // focus côté TV) : c'est à ce moment-là que les lettres tapées côté
+        // PC doivent être envoyées comme texte plutôt qu'ignorées.
+        public bool KeyboardVisible => _keyboardVisible;
 
         public RemoteSession(AppDatabase db)
         {
@@ -62,6 +68,17 @@ namespace WebOsTv.Web
                 _system = new SystemControl(client);
                 _apps = new ApplicationControl(client);
                 Host = host;
+                _keyboardVisible = false;
+
+                try
+                {
+                    input.SubscribeKeyboardState(visible => _keyboardVisible = visible);
+                }
+                catch
+                {
+                    // Si la TV/firmware ne supporte pas cette souscription, on continue
+                    // sans détection du mode saisie (les lettres restent alors ignorées).
+                }
             }
             finally
             {
@@ -99,6 +116,33 @@ namespace WebOsTv.Web
             _system = null;
             _apps = null;
             Host = null;
+            _keyboardVisible = false;
+        }
+
+        /// <summary>
+        /// Tente de se reconnecter automatiquement à la dernière TV utilisée
+        /// (lue en base). Comme la client_key est déjà connue de cette TV,
+        /// aucune popup d'appairage n'est nécessaire : la reconnexion est
+        /// silencieuse si la TV est allumée et joignable sur le réseau.
+        /// Appelée au démarrage du serveur, et par le front-end quand une
+        /// page constate que la session n'est plus connectée.
+        /// </summary>
+        public async Task<bool> TryAutoReconnectAsync()
+        {
+            if (IsConnected) return true;
+
+            var last = _db.GetLastTvProfile();
+            if (last == null) return false;
+
+            try
+            {
+                await ConnectAsync(last.Host, last.Secure);
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
         }
 
         private InputControl RequireInput() => _input ?? throw new InvalidOperationException("Non connecté à une TV.");
@@ -149,6 +193,10 @@ namespace WebOsTv.Web
                 _ => input.SendButtonAsync(name.ToUpperInvariant())
             };
         }
+
+        // Envoie du texte au champ de saisie actuellement focus sur la TV
+        // (lettres, espace, ou contenu du presse-papier collé via Ctrl+V).
+        public Task TypeAsync(string text) => RequireInput().TypeAsync(text);
 
         public Task MouseMoveAsync(int dx, int dy, int drag = 0) => RequireInput().MoveAsync(dx, dy, drag);
         public Task MouseClickAsync() => RequireInput().ClickAsync();

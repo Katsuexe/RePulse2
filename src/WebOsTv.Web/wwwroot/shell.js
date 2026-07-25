@@ -54,12 +54,23 @@ function setStatus(text, cls) {
 
 async function guardConnection() {
   try {
-    const status = await getStatus();
+    let status = await getStatus();
+    if (!status.connected) {
+      // Le serveur a peut-être redémarré, ou la TV s'est rallumée entre-temps :
+      // on retente une reconnexion auto (base : dernière TV connue, client_key
+      // déjà enregistrée) avant de renvoyer vers l'écran de connexion.
+      setStatus('Reconnexion...', '');
+      try {
+        await apiPost('/api/reconnect');
+        status = await getStatus();
+      } catch { /* aucune TV enregistrée, ou injoignable : on retombe sur l'écran de connexion */ }
+    }
     if (!status.connected) {
       window.location.href = 'index.html';
       return null;
     }
     setStatus(status.host, 'ok');
+    window.__tvStatus = status;
     return status;
   } catch {
     setStatus('Erreur', 'err');

@@ -15,8 +15,44 @@ var app = builder.Build();
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
+// Reconnexion auto à la dernière TV connue (lue en base), tentée au
+// démarrage du serveur sans bloquer le lancement de l'API : si la TV est
+// éteinte ou injoignable, l'échec est simplement logué et l'utilisateur
+// retombe sur l'écran de connexion comme avant. La client_key étant déjà
+// enregistrée, la reconnexion ne redemande pas d'appairage sur la TV.
+_ = Task.Run(async () =>
+{
+    try
+    {
+        var session = app.Services.GetRequiredService<RemoteSession>();
+        var reconnected = await session.TryAutoReconnectAsync();
+        Console.WriteLine(reconnected
+            ? $"[startup] Reconnecté automatiquement à {session.Host}"
+            : "[startup] Pas de reconnexion automatique (aucune TV enregistrée, ou injoignable).");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[startup] Échec de la reconnexion automatique : {ex.Message}");
+    }
+});
+
 app.MapGet("/api/status", (RemoteSession session) =>
-    Results.Ok(new { connected = session.IsConnected, host = session.Host }));
+    Results.Ok(new { connected = session.IsConnected, host = session.Host, keyboardVisible = session.KeyboardVisible }));
+
+app.MapPost("/api/reconnect", async (RemoteSession session) =>
+{
+    try
+    {
+        var ok = await session.TryAutoReconnectAsync();
+        return ok
+            ? Results.Ok(new { connected = true, host = session.Host })
+            : Results.Problem("Aucune TV enregistrée à reconnecter, ou TV injoignable.");
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
 
 app.MapGet("/api/tv-profiles", (AppDatabase db) => Results.Ok(db.ListTvProfiles()));
 
@@ -71,6 +107,19 @@ app.MapPost("/api/button", async (RemoteSession session, ButtonRequest req) =>
     try
     {
         await session.SendButtonAsync(req.Name);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/type", async (RemoteSession session, TypeRequest req) =>
+{
+    try
+    {
+        await session.TypeAsync(req.Text);
         return Results.Ok();
     }
     catch (Exception ex)
@@ -291,6 +340,7 @@ app.Run();
 
 record ConnectRequest(string Host, bool Secure);
 record ButtonRequest(string Name);
+record TypeRequest(string Text);
 record VolumeRequest(int Value);
 record MuteRequest(bool Value);
 record NotifyRequest(string Message);
