@@ -123,8 +123,18 @@ let pendingDx = 0, pendingDy = 0, moveScheduled = false;
 function flushMouseMove() {
   moveScheduled = false;
   if (pendingDx === 0 && pendingDy === 0) return;
-  const dx = pendingDx, dy = pendingDy;
-  pendingDx = 0; pendingDy = 0;
+  // Les évènements Pointer (souris ET doigt) peuvent produire des deltas
+  // non entiers (coordonnées sub-pixel, courant sur écrans tactiles/HiDPI),
+  // contrairement à movementX/Y du Pointer Lock qui sont toujours entiers.
+  // L'API TV (MoveRequest.Dx/Dy) attend des int : un delta flottant fait
+  // échouer la désérialisation JSON avec un 400 Bad Request. On arrondit,
+  // en conservant le reste fractionnaire pour le prochain envoi afin de ne
+  // pas perdre de précision sur des petits mouvements lents.
+  const dx = Math.round(pendingDx);
+  const dy = Math.round(pendingDy);
+  pendingDx -= dx;
+  pendingDy -= dy;
+  if (dx === 0 && dy === 0) return;
   apiPost('/api/mouse/move', { dx, dy }).catch(() => {});
 }
 
@@ -154,8 +164,14 @@ let pendingScrollDx = 0, pendingScrollDy = 0, scrollScheduled = false;
 function flushMouseScroll() {
   scrollScheduled = false;
   if (pendingScrollDx === 0 && pendingScrollDy === 0) return;
-  const dx = pendingScrollDx, dy = pendingScrollDy;
-  pendingScrollDx = 0; pendingScrollDy = 0;
+  // Même précaution que flushMouseMove : deltaX/deltaY de l'évènement
+  // 'wheel' peuvent être fractionnaires (molettes à défilement fin,
+  // trackpads précision), alors que ScrollRequest.Dx/Dy sont des int.
+  const dx = Math.round(pendingScrollDx);
+  const dy = Math.round(pendingScrollDy);
+  pendingScrollDx -= dx;
+  pendingScrollDy -= dy;
+  if (dx === 0 && dy === 0) return;
   apiPost('/api/mouse/scroll', { dx, dy }).catch(() => {});
 }
 

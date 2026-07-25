@@ -256,7 +256,7 @@ app.MapPost("/api/mouse/move", async (RemoteSession session, MoveRequest req) =>
 {
     try
     {
-        await session.MouseMoveAsync(req.Dx, req.Dy, req.Drag);
+        await session.MouseMoveAsync((int)Math.Round(req.Dx), (int)Math.Round(req.Dy), req.Drag);
         return Results.Ok();
     }
     catch (Exception ex)
@@ -282,7 +282,7 @@ app.MapPost("/api/mouse/scroll", async (RemoteSession session, ScrollRequest req
 {
     try
     {
-        await session.MouseScrollAsync(req.Dx, req.Dy);
+        await session.MouseScrollAsync((int)Math.Round(req.Dx), (int)Math.Round(req.Dy));
         return Results.Ok();
     }
     catch (Exception ex)
@@ -358,7 +358,7 @@ record VolumeRequest(int Value);
 record MuteRequest(bool Value);
 record NotifyRequest(string Message);
 record LaunchRequest(string AppId);
-record MoveRequest(int Dx, int Dy, int Drag = 0);
+record MoveRequest(double Dx, double Dy, int Drag = 0);
 record DeleteRequest(int Count = 1);
-record ScrollRequest(int Dx, int Dy);
+record ScrollRequest(double Dx, double Dy);
 record KeyBindingRequest(string Key, string Action);
