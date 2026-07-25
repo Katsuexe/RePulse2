@@ -146,7 +146,7 @@ namespace WebOsTv.Web
                 "7" => input.Num7Async(),
                 "8" => input.Num8Async(),
                 "9" => input.Num9Async(),
-                _ => throw new ArgumentException($"Bouton inconnu: {name}")
+                _ => input.SendButtonAsync(name.ToUpperInvariant())
             };
         }
 

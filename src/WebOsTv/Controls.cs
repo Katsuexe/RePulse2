@@ -688,7 +688,7 @@ namespace WebOsTv
         public async Task RewindAsync() => await SendButtonAsync("REWIND");
         public async Task FastForwardAsync() => await SendButtonAsync("FASTFORWARD");
 
-        private async Task SendButtonAsync(string name)
+        public async Task SendButtonAsync(string name)
         {
             await SendMouseCommandAsync($"type:button\nname:{name}\n\n");
         }
