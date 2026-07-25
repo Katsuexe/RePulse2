@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Télécommande WebOS TV</title>
+<link rel="stylesheet" href="style.css" />
+<style>
+  .topbar { width: 100%; max-width: 480px; display: flex; justify-content: space-between; align-items: center; }
+
+  .remote {
+    display: grid;
+    grid-template-columns: repeat(3, 64px);
+    grid-template-rows: repeat(3, 64px);
+    gap: 8px;
+  }
+  .remote button { width: 64px; height: 64px; font-size: 1.3rem; border-radius: 50%; }
+  .remote .center { grid-column: 2; grid-row: 2; border-radius: 12px; }
+  .remote .up { grid-column: 2; grid-row: 1; }
+  .remote .down { grid-column: 2; grid-row: 3; }
+  .remote .left { grid-column: 1; grid-row: 2; }
+  .remote .right { grid-column: 3; grid-row: 2; }
+  button.pressed { background: #3d5afe !important; }
+
+  #keylog { font-size: 0.8rem; opacity: 0.5; height: 1.2em; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="link-back" href="index.html">&larr; Changer de TV</a>
+    <span id="status" class="status-badge">…</span>
+  </div>
+
+  <div class="remote">
+    <button class="up" data-btn="UP">▲</button>
+    <button class="left" data-btn="LEFT">◀</button>
+    <button class="center" data-btn="OK">OK</button>
+    <button class="right" data-btn="RIGHT">▶</button>
+    <button class="down" data-btn="DOWN">▼</button>
+  </div>
+
+  <div class="row">
+    <button data-btn="HOME">Accueil</button>
+    <button data-btn="BACK">Retour</button>
+    <button data-btn="MENU">Menu</button>
+  </div>
+  <div class="row">
+    <button data-btn="VOLUMEDOWN">Vol -</button>
+    <button data-btn="MUTE">Muet</button>
+    <button data-btn="VOLUMEUP">Vol +</button>
+    <button data-btn="CHANNELDOWN">Chaîne -</button>
+    <button data-btn="CHANNELUP">Chaîne +</button>
+  </div>
+  <div class="row">
+    <button data-btn="REWIND">⏪</button>
+    <button data-btn="PLAY">▶ Lecture</button>
+    <button data-btn="PAUSE">⏸ Pause</button>
+    <button data-btn="STOP">⏹ Stop</button>
+    <button data-btn="FASTFORWARD">⏩</button>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <input id="notifyMsg" placeholder="Message à afficher sur la TV" />
+      <button id="notifyBtn">Envoyer</button>
+    </div>
+  </div>
+
+  <div id="keylog"></div>
+
+  <p class="hint">
+    Clavier du PC : <b>flèches</b> = navigation, <b>Entrée</b> = OK, <b>Échap / Retour arrière</b> = Retour,
+    <b>h</b> = Accueil, <b>m</b> = Muet, <b>+ / -</b> = Volume, <b>PageUp / PageDown</b> = Chaîne,
+    <b>Espace</b> = Lecture.
+  </p>
+
+  <script src="api.js"></script>
+  <script src="remote.js"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+:root { color-scheme: dark; }
+
+* { box-sizing: border-box; }
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #111318;
+  color: #eee;
+  margin: 0;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  min-height: 100vh;
+}
+
+h1 { font-size: 1.1rem; opacity: 0.85; font-weight: 500; margin: 0 0 8px; text-align: center; }
+h2 { font-size: 0.95rem; opacity: 0.6; font-weight: 500; margin: 0; }
+
+input, button, select {
+  font-size: 1rem; padding: 10px 14px; border-radius: 8px;
+  border: 1px solid #333; background: #1c1f26; color: #eee;
+}
+button { cursor: pointer; transition: background 0.12s, transform 0.05s; }
+button:hover { background: #2a2e38; }
+button:active { transform: scale(0.97); }
+button.primary { background: #3d5afe; border-color: #3d5afe; }
+button.primary:hover { background: #536dfe; }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.card {
+  background: #171a21;
+  border: 1px solid #23262f;
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; align-items: center; }
+
+.status-badge {
+  font-size: 0.85rem; padding: 4px 12px; border-radius: 999px;
+  background: #23262f; align-self: center;
+}
+.status-badge.ok { background: #1b3a24; color: #4caf50; }
+.status-badge.err { background: #3a1b1b; color: #f44336; }
+
+.hint { font-size: 0.8rem; opacity: 0.55; text-align: center; max-width: 420px; line-height: 1.4; margin: 0; }
+
+a.link-back { color: #8ab4ff; font-size: 0.85rem; text-decoration: none; }
+a.link-back:hover { text-decoration: underline; }

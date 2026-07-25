@@ -3,116 +3,50 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Télécommande WebOS TV</title>
+<title>WebOS TV — Connexion</title>
+<link rel="stylesheet" href="style.css" />
 <style>
-  :root { color-scheme: dark; }
-  body {
-    font-family: system-ui, sans-serif;
-    background: #111318;
-    color: #eee;
-    margin: 0;
-    padding: 24px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 16px;
-  }
-  h1 { font-size: 1.1rem; opacity: 0.8; font-weight: 500; }
-  #connectBar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
-  input, button, select {
-    font-size: 1rem; padding: 8px 12px; border-radius: 8px;
-    border: 1px solid #333; background: #1c1f26; color: #eee;
-  }
-  button { cursor: pointer; transition: background 0.1s; }
-  button:hover { background: #2a2e38; }
-  button:active, button.pressed { background: #3d5afe; }
-  #status { font-size: 0.9rem; opacity: 0.7; }
-  #status.ok { color: #4caf50; }
-  #status.err { color: #f44336; }
-
-  .remote {
-    display: grid;
-    grid-template-columns: repeat(3, 64px);
-    grid-template-rows: repeat(3, 64px);
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .remote button { width: 64px; height: 64px; font-size: 1.3rem; border-radius: 50%; }
-  .remote .center { grid-column: 2; grid-row: 2; border-radius: 12px; }
-  .remote .up { grid-column: 2; grid-row: 1; }
-  .remote .down { grid-column: 2; grid-row: 3; }
-  .remote .left { grid-column: 1; grid-row: 2; }
-  .remote .right { grid-column: 3; grid-row: 2; }
-
-  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-  .hint { font-size: 0.8rem; opacity: 0.55; text-align: center; max-width: 420px; line-height: 1.4; }
-  #keylog { font-size: 0.8rem; opacity: 0.5; height: 1.2em; }
-
   .tv-chip {
-    border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
+    border-radius: 999px; padding: 8px 16px; font-size: 0.9rem;
     background: #1c1f26; border: 1px solid #333;
   }
   .tv-chip.selected { background: #3d5afe; border-color: #3d5afe; }
   #discoverBtn.loading { opacity: 0.6; pointer-events: none; }
+  #tvResults:empty { display: none; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.8rem; opacity: 0.6; }
 </style>
 </head>
 <body>
-  <h1>Télécommande WebOS TV — clavier PC</h1>
+  <h1>📺 Télécommande WebOS TV</h1>
 
-  <div id="connectBar">
-    <input id="host" list="tvList" placeholder="IP de la TV (ex: 192.168.1.20)" />
-    <datalist id="tvList"></datalist>
-    <button id="discoverBtn" type="button">🔍 Découvrir</button>
-    <label><input type="checkbox" id="secure" /> wss (sécurisé)</label>
-    <button id="connectBtn">Connecter</button>
-    <button id="disconnectBtn">Déconnecter</button>
-  </div>
-  <div id="status">Non connecté</div>
-  <div id="discoverStatus" class="hint"></div>
-  <div id="tvResults" class="row"></div>
-
-  <div class="remote">
-    <button class="up" data-btn="UP">▲</button>
-    <button class="left" data-btn="LEFT">◀</button>
-    <button class="center" data-btn="OK">OK</button>
-    <button class="right" data-btn="RIGHT">▶</button>
-    <button class="down" data-btn="DOWN">▼</button>
+  <div class="card">
+    <h2>1. Trouver la TV</h2>
+    <div class="row">
+      <button id="discoverBtn" type="button" class="primary">🔍 Rechercher sur le réseau</button>
+    </div>
+    <p id="discoverStatus" class="hint"></p>
+    <div id="tvResults" class="row"></div>
   </div>
 
-  <div class="row">
-    <button data-btn="HOME">Accueil</button>
-    <button data-btn="BACK">Retour</button>
-    <button data-btn="MENU">Menu</button>
+  <div class="card">
+    <h2>2. Se connecter</h2>
+    <div class="field">
+      <label for="host">Adresse IP de la TV</label>
+      <input id="host" list="tvList" placeholder="ex: 192.168.1.20" />
+      <datalist id="tvList"></datalist>
+    </div>
+    <label><input type="checkbox" id="secure" /> Connexion sécurisée (wss)</label>
+    <button id="connectBtn" class="primary">Connecter</button>
+    <p id="connectStatus" class="hint"></p>
   </div>
-  <div class="row">
-    <button data-btn="VOLUMEDOWN">Vol -</button>
-    <button data-btn="MUTE">Muet</button>
-    <button data-btn="VOLUMEUP">Vol +</button>
-    <button data-btn="CHANNELDOWN">Chaîne -</button>
-    <button data-btn="CHANNELUP">Chaîne +</button>
-  </div>
-  <div class="row">
-    <button data-btn="REWIND">⏪</button>
-    <button data-btn="PLAY">▶ Lecture</button>
-    <button data-btn="PAUSE">⏸ Pause</button>
-    <button data-btn="STOP">⏹ Stop</button>
-    <button data-btn="FASTFORWARD">⏩</button>
-  </div>
-
-  <div class="row">
-    <input id="notifyMsg" placeholder="Message à afficher sur la TV" />
-    <button id="notifyBtn">Envoyer notification</button>
-  </div>
-
-  <div id="keylog"></div>
 
   <p class="hint">
-    Une fois connecté, utilise directement le clavier du PC :
-    <b>flèches</b> = navigation, <b>Entrée</b> = OK, <b>Échap / Retour arrière</b> = Retour,
-    <b>h</b> = Accueil, <b>m</b> = Muet, <b>+ / -</b> = Volume, <b>PageUp / PageDown</b> = Chaîne,
-    <b>Espace</b> = Lecture/Pause.
+    Première connexion à une TV : une popup d'appairage apparaît sur l'écran, accepte-la avec la
+    télécommande physique. Les connexions suivantes seront instantanées.
   </p>
 
-  <script src="app.js"></script>
+  <script src="api.js"></script>
+  <script src="connect.js"></script>
 </body>
 </html>
