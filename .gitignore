@@ -34,4 +34,4 @@ Thumbs.db
 
 # Test results
 TestResults/
-*.trxsrc/WebOsTv.Web/data/
+*.db
