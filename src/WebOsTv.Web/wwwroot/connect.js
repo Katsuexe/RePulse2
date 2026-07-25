@@ -42,8 +42,8 @@ if (lastBrowserTv?.host) {
   try {
     const status = await getStatus();
     if (status.connected && status.host) {
-      hostInput.value = status.host;
-      connectStatusEl.textContent = `Déjà connecté à ${status.host}. Reconnecte-toi ou va directement à la télécommande.`;
+      connectStatusEl.textContent = `Déjà connecté à ${status.host}. Ouverture de la télécommande...`;
+      window.location.href = 'remote.html';
       return;
     }
   } catch {

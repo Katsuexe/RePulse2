@@ -5,11 +5,33 @@ const keylogEl = document.getElementById('keylog');
 const shortcutsBody = document.getElementById('shortcutsBody');
 const shortcutsCard = document.getElementById('shortcutsCard');
 
-// Ouvre par défaut la carte "Raccourcis clavier" sur PC (≥ 900px), pas sur mobile
-// (encombrant sur petit écran, on préfère un accès explicite).
-if (shortcutsCard && window.matchMedia('(min-width: 900px)').matches) {
-  shortcutsCard.open = true;
+// La carte "Raccourcis clavier" reste repliée par défaut (mobile et desktop) :
+// accès explicite via le triangle, plutôt qu'encombrer la vue au chargement.
+
+// --- Bascule Télécommande / Souris / Lecture (segmented toggle) -----------
+const remoteModeToggle = document.getElementById('remoteModeToggle');
+const dpadModeEl = document.getElementById('dpadMode');
+const mouseModeEl = document.getElementById('mouseMode');
+const mediaModeEl = document.getElementById('mediaMode');
+
+function setRemoteMode(mode) {
+  if (!remoteModeToggle || !dpadModeEl || !mouseModeEl || !mediaModeEl) return;
+  dpadModeEl.hidden = mode !== 'dpad';
+  mouseModeEl.hidden = mode !== 'mouse';
+  mediaModeEl.hidden = mode !== 'media';
+  remoteModeToggle.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+  });
+  // En quittant le mode souris, on relâche le Pointer Lock s'il était actif.
+  if (mode !== 'mouse' && typeof mouseCaptureActive !== 'undefined' && mouseCaptureActive) {
+    document.exitPointerLock?.();
+  }
 }
+remoteModeToggle?.addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  setRemoteMode(btn.dataset.mode);
+});
 
 const inFlight = new Set();
 async function sendButton(name, el) {
@@ -263,6 +285,17 @@ if (mouseSurfaceEl) {
   mouseSurfaceEl.addEventListener('pointerup', endSurfaceDrag);
   mouseSurfaceEl.addEventListener('pointercancel', endSurfaceDrag);
 }
+
+// --- Bouton clic dédié (mobile) -------------------------------------------
+// Sur téléphone, taper précisément dans le pavé pour "cliquer" est parfois peu
+// fiable au doigt (surtout sur un pavé plus grand). On propose donc aussi un
+// vrai bouton, bien visible, sous le pavé tactile.
+const mouseClickBtn = document.getElementById('mouseClickBtn');
+mouseClickBtn?.addEventListener('click', () => {
+  mouseClickBtn.classList.add('pressed');
+  setTimeout(() => mouseClickBtn.classList.remove('pressed'), 120);
+  apiPost('/api/mouse/click').catch(() => setStatus('Erreur souris', 'err'));
+});
 
 // --- Rails de défilement --------------------------------------------------
 function setupScrollRail(rail) {

@@ -2,6 +2,41 @@
 // CRUD des mappings clavier -> bouton TV.
 
 // ============================================================================
+// NOTIFICATION À L'ÉCRAN (déplacé depuis Média)
+// ============================================================================
+const notifyBtn = document.getElementById('notifyBtn');
+const notifyMsg = document.getElementById('notifyMsg');
+const notifyCount = document.getElementById('notifyCount');
+
+function updateNotifyCount() {
+  if (notifyCount && notifyMsg) notifyCount.textContent = String(notifyMsg.value.length);
+}
+notifyMsg?.addEventListener('input', updateNotifyCount);
+updateNotifyCount();
+
+notifyBtn?.addEventListener('click', async () => {
+  const msg = notifyMsg.value.trim();
+  if (!msg) return;
+  notifyBtn.disabled = true;
+  try {
+    await apiPost('/api/notify', { message: msg });
+    notifyMsg.value = '';
+    updateNotifyCount();
+  } catch {
+    setStatus('Erreur notification', 'err');
+  } finally {
+    notifyBtn.disabled = false;
+  }
+});
+
+notifyMsg?.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault();
+    notifyBtn.click();
+  }
+});
+
+// ============================================================================
 // APPARENCE (thème sombre / clair / auto)
 // ============================================================================
 const themeSegmented = document.getElementById('themeSegmented');

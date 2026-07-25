@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Paramètres — RePulse</title>
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="style.css?v=6" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
 </head>
@@ -44,6 +44,17 @@
         </p>
       </div>
 
+      <!-- ============================= NOTIFICATION ======================= -->
+      <div class="card">
+        <h2>Notification à l'écran</h2>
+        <div class="field">
+          <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV"></textarea>
+          <div class="char-count"><span id="notifyCount">0</span> / 200</div>
+        </div>
+        <button id="notifyBtn" class="primary">Envoyer</button>
+        <p class="hint">Le texte apparaît en surimpression sur la TV pendant quelques secondes.</p>
+      </div>
+
       <div class="settings-two-col">
         <!-- ============================= SOURIS ============================= -->
         <div class="card">
@@ -81,7 +92,7 @@
         </div>
 
         <!-- ============================= TOUCHES ============================= -->
-        <div class="card">
+        <div class="card pc-only">
           <h2>Touches — nouveau mapping</h2>
           <p class="hint">
             Associe une touche (ou une combinaison, ex : <kbd>Alt</kbd><span class="plus">+</span><kbd>H</kbd>) à un
@@ -115,7 +126,7 @@
         </div>
       </div>
 
-      <div class="card">
+      <div class="card pc-only">
         <h2>Mappings enregistrés</h2>
         <table id="kbTable" class="kb-table">
           <thead><tr><th>Touche</th><th>Action</th><th></th></tr></thead>

@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Télécommande — RePulse</title>
-<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="style.css?v=6" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
 </head>
@@ -16,9 +16,19 @@
     <main class="app-main">
       <h1 class="view-title">Télécommande</h1>
 
-      <div class="remote-two-col">
-        <!-- Colonne 1 : bouton Accueil dédié + D-pad + Back/Menu -->
-        <section class="card">
+      <!-- Carte unique : bascule Télécommande / Souris via un toggle -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="pc-only" style="margin-top:4px;">Pilotage</h2>
+          <div id="remoteModeToggle" class="segmented" role="tablist" aria-label="Mode de pilotage">
+            <button type="button" data-mode="dpad" class="active">🎮 Télécommande</button>
+            <button type="button" data-mode="mouse">🖱️ Souris</button>
+            <button type="button" data-mode="media">⏯️ Lecture</button>
+          </div>
+        </div>
+
+        <!-- Mode Télécommande : bouton Accueil dédié + D-pad + Back/Menu -->
+        <div id="dpadMode" class="remote-mode">
           <div class="home-hero">
             <button class="home-btn" data-btn="HOME" aria-label="Accueil">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -61,30 +71,46 @@
               </div>
             </div>
           </div>
-        </section>
+        </div>
 
-        <!-- Colonne 2 : Souris / pavé tactile -->
-        <section class="card">
-          <div class="card-head">
-            <h2 style="margin-top:4px;">Souris</h2>
+        <!-- Mode Souris : pavé tactile -->
+        <div id="mouseMode" class="remote-mode" hidden>
+          <div class="row stretch pc-only">
             <button id="mouseToggleBtn" type="button" class="ghost">🖱️ Activer la souris</button>
           </div>
-          <p class="hint">
-            Sur PC : verrouille la souris ; ses déplacements pilotent le pointeur de la TV
-            (clic gauche = OK). Sur mobile / tablette : glisse sur le pavé pour bouger, tape pour cliquer.
+          <p class="hint pc-only">
+            Verrouille la souris : ses déplacements pilotent le pointeur de la TV (clic gauche = OK).
           </p>
-          <span class="hint-shortcut">Raccourci : <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Maj</kbd><span class="plus">+</span><kbd>M</kbd> · <kbd>Échap</kbd> pour arrêter</span>
+          <span class="hint-shortcut pc-only">Raccourci : <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Maj</kbd><span class="plus">+</span><kbd>M</kbd> · <kbd>Échap</kbd> pour arrêter</span>
           <div id="mouseSurface" class="mouse-surface" aria-label="Pavé tactile souris">
             <div id="scrollRailLeft" class="scroll-rail scroll-rail-left" aria-label="Défilement (glisser verticalement)"></div>
-            Glisser pour déplacer · Taper pour cliquer · Bords = défilement
+            <span class="mouse-surface-hint">Glisser pour déplacer · Taper pour cliquer · Bords = défilement</span>
             <div id="scrollRailRight" class="scroll-rail scroll-rail-right" aria-label="Défilement (glisser verticalement)"></div>
           </div>
-          <div id="keylog"></div>
-        </section>
-      </div>
+          <button id="mouseClickBtn" type="button" class="mouse-click-btn mobile-only" aria-label="Cliquer (OK)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 3a3 3 0 0 0-3 3v10a5 5 0 0 0 5 5h1a5 5 0 0 0 5-5V9a3 3 0 0 0-3-3h-1V4a1 1 0 0 0-1-1H9z"/>
+              <path d="M11 3v6"/>
+            </svg>
+            Cliquer
+          </button>
+          <div id="keylog" class="pc-only"></div>
+        </div>
 
-      <!-- Raccourcis clavier : carte dépliable, mieux mise en forme -->
-      <details class="card shortcuts" id="shortcutsCard">
+        <!-- Mode Lecture : contrôles de lecture média (déplacé depuis Média) -->
+        <div id="mediaMode" class="remote-mode" hidden>
+          <div class="media-controls">
+            <button data-btn="REWIND" aria-label="Recul rapide">⏪</button>
+            <button data-btn="PAUSE" aria-label="Pause">⏸</button>
+            <button data-btn="PLAY" class="primary" aria-label="Lecture">▶</button>
+            <button data-btn="STOP" aria-label="Stop">⏹</button>
+            <button data-btn="FASTFORWARD" aria-label="Avance rapide">⏩</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Raccourcis clavier : carte dépliable, mieux mise en forme (PC uniquement) -->
+      <details class="card shortcuts pc-only" id="shortcutsCard">
         <summary>
           <div class="card-head" style="margin: 0;">
             <div style="display:flex; align-items:center; gap:10px;">

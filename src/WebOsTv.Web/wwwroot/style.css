@@ -231,7 +231,7 @@ button.pressed, button.pressed:hover {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
   height: calc(var(--tabbar-height) + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: color-mix(in srgb, var(--bg) 90%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -242,10 +242,10 @@ button.pressed, button.pressed:hover {
   gap: 4px;
   text-decoration: none;
   color: var(--text-muted);
-  font-size: 0.68rem; font-weight: 500; letter-spacing: 0.02em;
+  font-size: 0.74rem; font-weight: 500; letter-spacing: 0.02em;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
-.app-tabbar a svg { width: 22px; height: 22px; stroke-width: 2; }
+.app-tabbar a svg { width: 24px; height: 24px; stroke-width: 2; }
 .app-tabbar a:hover { color: var(--text); background: var(--surface-2); }
 .app-tabbar a.active { color: var(--accent); }
 .app-tabbar a.active::after {
@@ -255,6 +255,11 @@ button.pressed, button.pressed:hover {
 }
 @keyframes tab-in { from { transform: scaleX(0.4); opacity: 0 } to { transform: scaleX(1); opacity: 1 } }
 .app-tabbar a { position: relative; }
+
+/* Ces deux blocs n'ont de sens que dans la sidebar desktop : masqués par
+   défaut (mobile), ils sont réaffichés dans le media query ≥ 900px. */
+.app-tabbar .brand-desktop { display: none; }
+.app-tabbar .sidebar-status { display: none; }
 
 /* ---------- Sidebar desktop (≥ 900px) --------------------------------- */
 
@@ -269,7 +274,9 @@ button.pressed, button.pressed:hover {
   .app-tabbar {
     position: sticky; top: 0; left: 0; right: auto; bottom: auto;
     height: 100vh;
+    grid-auto-flow: row;
     grid-template-columns: 1fr;
+    grid-auto-columns: unset;
     grid-auto-rows: min-content;
     border-top: none;
     border-right: 1px solid var(--border);
@@ -280,6 +287,7 @@ button.pressed, button.pressed:hover {
     -webkit-backdrop-filter: none;
   }
   .app-tabbar .brand-desktop {
+    display: block;
     padding: 8px 14px 20px;
     font-size: 0.85rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
     color: var(--text);
@@ -307,6 +315,17 @@ button.pressed, button.pressed:hover {
     max-width: 1080px;
     padding: 32px 40px;
     gap: 24px;
+  }
+
+  /* Écran de connexion (index.html) : pas de sidebar/nav, on reste en 1 colonne
+     centrée au lieu d'hériter du grid 2 colonnes des vues authentifiées. */
+  .app-shell--auth {
+    display: block;
+  }
+  .app-shell--auth .app-main {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 48px 40px;
   }
 }
 
@@ -462,15 +481,20 @@ button.pressed, button.pressed:hover {
   transition: color var(--transition-fast);
 }
 
-/* Layout PC : télécommande en 2 colonnes */
+/* Carte unique Télécommande/Souris : chaque mode est un panneau en colonne */
+.remote-mode { display: flex; flex-direction: column; gap: 16px; }
+.remote-mode[hidden] { display: none; }
+
+/* Contenu propre à un type d'appareil : Pointer Lock/raccourcis clavier
+   n'existent que sur PC, le pavé tactile est le mode principal sur mobile. */
+.mobile-only { display: block; }
+.pc-only { display: none; }
 @media (min-width: 900px) {
-  .remote-two-col {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 20px;
-    align-items: start;
-  }
-  .remote-two-col > * { min-width: 0; }
+  .mobile-only { display: none; }
+  .pc-only { display: block; }
+  .row.pc-only { display: flex; }
+  .hint-shortcut.pc-only { display: inline-flex; }
+  .mouse-surface { height: 180px; }
 }
 
 /* ---------- Contrôle souris ------------------------------------------- */
@@ -483,7 +507,7 @@ button.pressed, button.pressed:hover {
 .mouse-surface {
   position: relative;
   margin-top: 12px;
-  height: 180px;
+  height: 320px;
   border: 1px dashed var(--border-strong);
   border-radius: var(--r-lg);
   background: var(--surface-2);
@@ -492,14 +516,14 @@ button.pressed, button.pressed:hover {
   justify-content: center;
   text-align: center;
   padding: 8px 44px;
-  color: var(--text-muted);
+  color: var(--text-dim);
   font-size: 0.8rem;
   user-select: none;
   touch-action: none;
   cursor: grab;
   transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
 }
-.mouse-surface:hover { border-color: var(--accent); color: var(--text); }
+.mouse-surface:hover { border-color: var(--accent); color: var(--text-muted); }
 .mouse-surface.active {
   border-style: solid;
   border-color: var(--accent);
@@ -507,6 +531,30 @@ button.pressed, button.pressed:hover {
   color: var(--accent);
   cursor: grabbing;
 }
+.mouse-surface-hint { color: inherit; }
+#mouseMode .hint,
+#mouseMode .hint-shortcut { color: var(--text-dim); }
+
+/* Bouton de clic dédié (mobile) : taper précisément sur le pavé pour
+   cliquer n'est pas toujours fiable au doigt, donc on ajoute un vrai
+   bouton juste en dessous du pavé tactile. */
+.mouse-click-btn {
+  margin-top: 10px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  color: var(--accent-ink);
+}
+.mouse-click-btn:hover { background: var(--accent); border-color: var(--accent); }
+.mouse-click-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.mouse-click-btn.pressed { transform: scale(0.97); }
 .scroll-rail {
   position: absolute;
   top: 6px; bottom: 6px;
@@ -576,7 +624,7 @@ kbd {
 
 /* Rappel raccourci sous un bouton */
 .hint-shortcut {
-  display: inline-flex; align-items: center; gap: 6px;
+  align-items: center; gap: 6px;
   font-size: 0.75rem; color: var(--text-muted);
 }
 
