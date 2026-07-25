@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 namespace WebOsTv.Web
 {
     public record TvProfile(string Host, string? Alias, bool Secure);
+    public record IconCacheEntry(byte[] Bytes, string ContentType);
 
     /// <summary>
     /// Petite base SQLite embarquée (fichier unique, aucun serveur) qui remplace
@@ -50,6 +51,13 @@ namespace WebOsTv.Web
                     CREATE TABLE IF NOT EXISTS key_bindings (
                         key    TEXT PRIMARY KEY,
                         action TEXT NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS icon_cache (
+                        url          TEXT PRIMARY KEY,
+                        content_type TEXT NOT NULL,
+                        bytes        BLOB NOT NULL,
+                        cached_at    TEXT NOT NULL DEFAULT (datetime('now'))
                     );
                     """;
                 cmd.ExecuteNonQuery();
@@ -182,6 +190,59 @@ namespace WebOsTv.Web
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = "DELETE FROM key_bindings WHERE key = $key;";
                 cmd.Parameters.AddWithValue("$key", key);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // --- Cache des icônes d'apps (la TV les sert en https:// avec un certificat
+        // auto-signé que le navigateur refuse ; on les proxy et cache ici pour ne
+        // les télécharger qu'une seule fois, sauf rechargement explicite demandé). ---
+
+        public IconCacheEntry? GetCachedIcon(string url)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT content_type, bytes FROM icon_cache WHERE url = $url;";
+                cmd.Parameters.AddWithValue("$url", url);
+                using var reader = cmd.ExecuteReader();
+                if (!reader.Read()) return null;
+
+                var contentType = reader.GetString(0);
+                var bytes = (byte[])reader["bytes"];
+                return new IconCacheEntry(bytes, contentType);
+            }
+        }
+
+        public void SaveIconCache(string url, byte[] bytes, string contentType)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO icon_cache (url, content_type, bytes, cached_at)
+                    VALUES ($url, $contentType, $bytes, datetime('now'))
+                    ON CONFLICT(url) DO UPDATE SET
+                        content_type = $contentType,
+                        bytes        = $bytes,
+                        cached_at    = datetime('now');
+                    """;
+                cmd.Parameters.AddWithValue("$url", url);
+                cmd.Parameters.AddWithValue("$contentType", contentType);
+                cmd.Parameters.AddWithValue("$bytes", bytes);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public void ClearIconCache()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "DELETE FROM icon_cache;";
                 cmd.ExecuteNonQuery();
             }
         }

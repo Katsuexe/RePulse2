@@ -214,6 +214,50 @@ app.MapPost("/api/mouse/scroll", async (RemoteSession session, ScrollRequest req
     }
 });
 
+app.MapGet("/api/app-icon", async (AppDatabase db, string url) =>
+{
+    // Sert (et met en cache) une icône d'app. La TV renvoie ces icônes en
+    // https://<ip>:3001/... avec un certificat auto-signé que le navigateur
+    // refuse pour une balise <img> — on passe donc par ce proxy, qui peut
+    // ignorer cette validation comme le fait déjà WebOsTvClient pour le wss.
+    try
+    {
+        var cached = db.GetCachedIcon(url);
+        if (cached != null)
+        {
+            return Results.File(cached.Bytes, cached.ContentType);
+        }
+
+        using var handler = new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback = (msg, cert, chain, errors) => true
+        };
+        using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(8) };
+        var response = await http.GetAsync(url);
+        if (!response.IsSuccessStatusCode)
+        {
+            return Results.NotFound();
+        }
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "image/png";
+        db.SaveIconCache(url, bytes, contentType);
+        return Results.File(bytes, contentType);
+    }
+    catch
+    {
+        return Results.NotFound();
+    }
+});
+
+app.MapPost("/api/app-icons/refresh", (AppDatabase db) =>
+{
+    // Vide le cache d'icônes : la prochaine ouverture de la vue Apps
+    // retéléchargera chaque icône depuis la TV au lieu de servir le cache.
+    db.ClearIconCache();
+    return Results.Ok();
+});
+
 app.Run();
 
 record ConnectRequest(string Host, bool Secure);

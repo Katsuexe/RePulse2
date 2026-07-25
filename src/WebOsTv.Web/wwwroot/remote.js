@@ -97,6 +97,7 @@ const tabRemote = document.getElementById('tabRemote');
 const tabApps = document.getElementById('tabApps');
 const appsStatusEl = document.getElementById('appsStatus');
 const appsGridEl = document.getElementById('appsGrid');
+const reloadIconsBtn = document.getElementById('reloadIconsBtn');
 
 let appsLoaded = false;
 
@@ -116,9 +117,26 @@ tabApps.addEventListener('click', () => {
   }
 });
 
-async function loadApps() {
+// L'icône brute de la TV est en https:// avec un certificat auto-signé que le
+// navigateur refuse pour une <img> : on passe par notre proxy /api/app-icon,
+// qui la met en cache côté serveur (SQLite) pour ne la télécharger qu'une
+// fois. `bust` force un nouveau nom d'URL pour que le navigateur ne réutilise
+// pas non plus sa propre cache HTTP après un rechargement demandé.
+function iconProxyUrl(tvIconUrl, bust) {
+  const params = new URLSearchParams({ url: tvIconUrl });
+  if (bust) params.set('v', String(bust));
+  return `/api/app-icon?${params.toString()}`;
+}
+
+async function loadApps(forceRefreshIcons = false) {
   appsStatusEl.textContent = 'Chargement des applications…';
   appsGridEl.innerHTML = '';
+
+  if (forceRefreshIcons) {
+    try { await apiPost('/api/app-icons/refresh'); } catch { /* pas bloquant */ }
+  }
+  const bust = forceRefreshIcons ? Date.now() : null;
+
   try {
     const apps = await apiGet('/api/apps');
     appsLoaded = true;
@@ -136,11 +154,10 @@ async function loadApps() {
 
       if (app.icon) {
         const img = document.createElement('img');
-        img.src = app.icon;
+        img.src = iconProxyUrl(app.icon, bust);
         img.alt = app.title;
-        // Si l'icône ne charge pas (URL invalide, réseau, format non supporté
-        // par le navigateur), on retombe sur un pictogramme générique plutôt
-        // que de laisser une image cassée.
+        // Si l'icône ne charge pas (app sans icône exploitable, timeout TV...),
+        // on retombe sur un pictogramme générique plutôt qu'une image cassée.
         img.addEventListener('error', () => {
           const fallback = document.createElement('div');
           fallback.className = 'app-icon-fallback';
@@ -167,6 +184,17 @@ async function loadApps() {
     appsStatusEl.textContent = 'Erreur de chargement des applications : ' + err.message;
   }
 }
+
+reloadIconsBtn.addEventListener('click', () => {
+  if (reloadIconsBtn.disabled) return;
+  reloadIconsBtn.disabled = true;
+  const original = reloadIconsBtn.textContent;
+  reloadIconsBtn.textContent = '⏳...';
+  loadApps(true).finally(() => {
+    reloadIconsBtn.disabled = false;
+    reloadIconsBtn.textContent = original;
+  });
+});
 
 async function launchApp(appId, tileEl) {
   tileEl.classList.add('launching');
