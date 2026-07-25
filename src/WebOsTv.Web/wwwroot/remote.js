@@ -63,6 +63,18 @@ async function deleteText(count = 1) {
   await apiPost('/api/delete', { count });
 }
 
+// --- Réglages souris (chargés depuis la base, cf. vue Paramètres) --------
+// Valeurs neutres de secours si /api/settings est injoignable, cohérentes
+// avec les défauts stockés côté serveur (AppDatabase : mouse=1, scroll=0.5).
+let mouseSettings = { mouseSensitivity: 1, scrollSensitivity: 0.5, scrollInvert: false };
+
+async function loadMouseSettings() {
+  try {
+    mouseSettings = await apiGet('/api/settings');
+  } catch { /* on garde les valeurs neutres de secours ci-dessus */ }
+}
+loadMouseSettings();
+
 // --- Contrôle souris : capture les déplacements de la souris du PC et les
 // retransmet à la TV comme mouvement du pointeur (Magic Remote). Activable
 // par Ctrl+Maj+M ou par le bouton dédié ; Échap désactive (comportement
@@ -140,8 +152,8 @@ function flushMouseMove() {
 
 document.addEventListener('mousemove', (e) => {
   if (!mouseCaptureActive) return;
-  pendingDx += e.movementX || 0;
-  pendingDy += e.movementY || 0;
+  pendingDx += (e.movementX || 0) * mouseSettings.mouseSensitivity;
+  pendingDy += (e.movementY || 0) * mouseSettings.mouseSensitivity;
   if (!moveScheduled) {
     moveScheduled = true;
     requestAnimationFrame(flushMouseMove);
@@ -178,8 +190,12 @@ function flushMouseScroll() {
 document.addEventListener('wheel', (e) => {
   if (!mouseCaptureActive) return;
   e.preventDefault();
-  pendingScrollDx += e.deltaX;
-  pendingScrollDy += e.deltaY;
+  // Sensibilité + inversion appliquées ici, à l'accumulation, pour que le
+  // reliquat conservé par flushMouseScroll (cf. plus haut) reste dans la
+  // même unité "déjà mise à l'échelle" d'un appel à l'autre.
+  const invert = mouseSettings.scrollInvert ? -1 : 1;
+  pendingScrollDx += e.deltaX * mouseSettings.scrollSensitivity * invert;
+  pendingScrollDy += e.deltaY * mouseSettings.scrollSensitivity * invert;
   if (!scrollScheduled) {
     scrollScheduled = true;
     requestAnimationFrame(flushMouseScroll);
@@ -220,8 +236,8 @@ if (mouseSurface) {
       moved = true;
     }
     if (dx === 0 && dy === 0) return;
-    pendingDx += dx;
-    pendingDy += dy;
+    pendingDx += dx * mouseSettings.mouseSensitivity;
+    pendingDy += dy * mouseSettings.mouseSensitivity;
     if (!moveScheduled) {
       moveScheduled = true;
       requestAnimationFrame(flushMouseMove);

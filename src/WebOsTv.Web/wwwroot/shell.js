@@ -4,7 +4,7 @@ const NAV_ITEMS = [
   { href: 'remote.html', label: 'Télécommande' },
   { href: 'apps.html',   label: 'Applications' },
   { href: 'media.html',  label: 'Média' },
-  { href: 'keybindings.html', label: 'Touches' },
+  { href: 'settings.html', label: 'Paramètres' },
 ];
 
 function currentPage() {

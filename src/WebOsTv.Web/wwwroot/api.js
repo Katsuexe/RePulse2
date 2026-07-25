@@ -22,7 +22,7 @@ async function getStatus() {
   return apiGet('/api/status');
 }
 
-// --- Combinaisons de touches (partagé entre remote.js et keybindings.js) --
+// --- Combinaisons de touches (partagé entre remote.js et settings.js) --
 // Format canonique stocké en base : modificateurs dans l'ordre fixe
 // Ctrl+Alt+Shift+Meta, suivis de la touche (minuscule pour les lettres afin
 // que Shift+a et a restent la même touche "a" — seule la présence du

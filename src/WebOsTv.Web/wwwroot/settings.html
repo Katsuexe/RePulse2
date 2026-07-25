@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Paramètres — WebOS TV</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <div id="topbar" class="topbar"></div>
+
+    <h1 class="view-title">Paramètres</h1>
+
+    <!-- ============================= SOURIS ============================= -->
+    <div class="card">
+      <h2>Souris</h2>
+      <p class="hint">
+        Multiplicateur appliqué au déplacement du pointeur et au défilement avant envoi à la TV.
+        Glisse le point entre les deux extrémités, ou utilise les boutons +/-. La valeur est
+        toujours arrondie au pas le plus proche (ex : 1.87398908 → 1.9) et enregistrée en base.
+      </p>
+
+      <div class="field">
+        <label for="msMouseSlider">Sensibilité souris (<span id="msMouseValue">1.0</span>)</label>
+        <div class="row" style="align-items: center; flex-wrap: nowrap;">
+          <button id="msMouseMinus" type="button" class="ghost">−</button>
+          <input id="msMouseSlider" type="range" style="flex: 1;" />
+          <button id="msMousePlus" type="button" class="ghost">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="msScrollSlider">Sensibilité défilement (<span id="msScrollValue">0.5</span>)</label>
+        <div class="row" style="align-items: center; flex-wrap: nowrap;">
+          <button id="msScrollMinus" type="button" class="ghost">−</button>
+          <input id="msScrollSlider" type="range" style="flex: 1;" />
+          <button id="msScrollPlus" type="button" class="ghost">+</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="row" style="align-items: center; gap: 8px;">
+          <input id="msScrollInvert" type="checkbox" style="width: auto;" />
+          Inverser le sens du défilement
+        </label>
+      </div>
+
+      <p id="msHint" class="hint"></p>
+    </div>
+
+    <!-- ============================= TOUCHES ============================= -->
+    <h1 class="view-title">Touches</h1>
+    <p class="hint">
+      Associe une touche (ou une combinaison, ex : <kbd>Alt</kbd>+<kbd>H</kbd>) du clavier de ton PC à un bouton
+      de la télécommande TV. Les lettres seules sont réservées à la saisie de texte quand le clavier
+      virtuel est affiché sur la TV : pour un raccourci lettre, utilise <kbd>Alt</kbd>+lettre.
+    </p>
+
+    <div class="card">
+      <div class="row" style="justify-content: space-between; width: 100%; flex-wrap: nowrap;">
+        <div class="field" style="flex: 1;">
+          <label for="kbKey">Touche capturée</label>
+          <input id="kbKey" type="text" placeholder="Clique sur Capturer puis appuie sur une touche" readonly />
+        </div>
+        <button id="kbCapture" type="button">Capturer</button>
+      </div>
+
+      <div class="field">
+        <label for="kbAction">Action (bouton TV)</label>
+        <select id="kbAction"></select>
+      </div>
+
+      <div class="field" id="kbCustomWrap" style="display: none;">
+        <label for="kbCustom">Nom du bouton personnalisé</label>
+        <input id="kbCustom" type="text" placeholder="ex: GUIDE, NETFLIX…" />
+      </div>
+
+      <div class="row">
+        <button id="kbSave" class="primary" type="button">Enregistrer</button>
+        <button id="kbReset" class="ghost" type="button">Vider le formulaire</button>
+      </div>
+      <p id="kbFormHint" class="hint"></p>
+    </div>
+
+    <div class="card">
+      <h2>Mappings enregistrés</h2>
+      <table id="kbTable" class="kb-table">
+        <thead><tr><th>Touche</th><th>Action</th><th></th></tr></thead>
+        <tbody id="kbTableBody"></tbody>
+      </table>
+      <p id="kbEmpty" class="hint">Aucun mapping pour l'instant.</p>
+    </div>
+  </main>
+
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

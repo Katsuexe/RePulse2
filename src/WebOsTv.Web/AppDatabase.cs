@@ -1,19 +1,71 @@
 using Microsoft.Data.Sqlite;
+using System.Globalization;
 
 namespace WebOsTv.Web
 {
     public record TvProfile(string Host, string? Alias, bool Secure);
     public record IconCacheEntry(byte[] Bytes, string ContentType, bool Failed = false);
 
+    // Un groupe d'actions TV (ex: "Directionnel" -> LEFT/RIGHT/UP/DOWN), tel que
+    // présenté dans le sélecteur de la vue Paramètres > Touches. L'ordre des
+    // groupes et des actions à l'intérieur reflète `sort_order` en base.
+    public record TvActionGroup(string Group, List<string> Actions);
+
     /// <summary>
     /// Petite base SQLite embarquée (fichier unique, aucun serveur) qui remplace
-    /// l'ancien store JSON. Deux tables : les profils TV appairées (client_key
-    /// par TV, plus plusieurs TV possibles) et le mapping clavier configurable.
+    /// l'ancien store JSON. Tables : profils TV appairées (client_key par TV,
+    /// plusieurs TV possibles), mapping clavier configurable, cache d'icônes,
+    /// réglages applicatifs (clé/valeur) et dictionnaire des actions TV
+    /// disponibles (utilisé par la vue Paramètres pour peupler le sélecteur
+    /// d'action associée à une touche).
     /// </summary>
     public class AppDatabase
     {
         private readonly string _connectionString;
         private readonly object _lock = new();
+
+        // --- Identifiants (clés) de la table `settings` -----------------------
+        // Chaque constante documente le format de valeur attendu, stocké en
+        // texte (culture invariante pour les nombres) car SQLite/cette table
+        // n'a pas de typage par colonne. Utilisées à la fois côté serveur
+        // (Program.cs) et exposées telles quelles au client via /api/settings,
+        // pour n'avoir qu'un seul endroit où ces identifiants sont définis.
+
+        // Valeur attendue : nombre à virgule (ex: "1", "1.5"), multiplicateur
+        // appliqué au déplacement du pointeur souris (trackpad tactile ET
+        // souris verrouillée/Pointer Lock) avant envoi à la TV. 1 = vitesse
+        // "brute" telle que mesurée par le navigateur, sans amplification ni
+        // atténuation.
+        public const string SettingMouseSensitivity = "mouse_sensitivity";
+
+        // Valeur attendue : nombre à virgule, multiplicateur appliqué au
+        // défilement (molette/scroll) avant envoi à la TV. Par défaut à la
+        // moitié de la sensibilité neutre (0.5), le défilement brut du
+        // navigateur s'étant avéré 2x trop rapide sur la TV.
+        public const string SettingScrollSensitivity = "scroll_sensitivity";
+
+        // Valeur attendue : "0" ou "1". Si "1", inverse le sens du défilement
+        // envoyé à la TV par rapport au sens physique de la molette/du geste.
+        public const string SettingScrollInvert = "scroll_invert";
+
+        // Bornes et pas communs aux deux sensibilités ci-dessus : utilisés à la
+        // fois pour valider/arrondir côté serveur (défense en profondeur si la
+        // valeur reçue du client a été modifiée/altérée) et renvoyés au client
+        // via /api/settings pour configurer les curseurs sans dupliquer ces
+        // constantes des deux côtés.
+        public const double SensitivityMin = 0.1;
+        public const double SensitivityMax = 3.0;
+        public const double SensitivityStep = 0.1;
+
+        // Arrondit une sensibilité brute au pas défini ci-dessus et la borne
+        // entre SensitivityMin/Max. Utilisé pour toute écriture en base de ces
+        // deux réglages, afin qu'une valeur ne puisse jamais y être stockée en
+        // dehors de la plage valide ou hors-grille (ex: 1.87398908 -> 1.9).
+        public static double ClampSensitivity(double value)
+        {
+            var stepped = Math.Round(value / SensitivityStep, MidpointRounding.AwayFromZero) * SensitivityStep;
+            return Math.Clamp(Math.Round(stepped, 1), SensitivityMin, SensitivityMax);
+        }
 
         public AppDatabase(string dataDir)
         {
@@ -59,6 +111,17 @@ namespace WebOsTv.Web
                         bytes        BLOB NOT NULL,
                         failed       INTEGER NOT NULL DEFAULT 0,
                         cached_at    TEXT NOT NULL DEFAULT (datetime('now'))
+                    );
+
+                    CREATE TABLE IF NOT EXISTS settings (
+                        key   TEXT PRIMARY KEY,
+                        value TEXT NOT NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS tv_actions (
+                        id         TEXT PRIMARY KEY,
+                        group_name TEXT NOT NULL,
+                        sort_order INTEGER NOT NULL
                     );
                     """;
                 cmd.ExecuteNonQuery();
@@ -150,6 +213,70 @@ namespace WebOsTv.Web
                           );
                         """;
                     migrateLetters.ExecuteNonQuery();
+                }
+
+                // Réglages par défaut : on insère chaque clé indépendamment (et
+                // seulement si absente) plutôt qu'en bloc sur base vide comme pour
+                // key_bindings, pour que l'ajout d'un nouveau réglage dans une
+                // future version vienne compléter une base existante sans jamais
+                // écraser une valeur déjà choisie par l'utilisateur.
+                var defaultSettings = new (string Key, string Value)[]
+                {
+                    (SettingMouseSensitivity, "1"),
+                    (SettingScrollSensitivity, "0.5"),
+                    (SettingScrollInvert, "0"),
+                };
+                foreach (var (key, value) in defaultSettings)
+                {
+                    using var seedSetting = conn.CreateCommand();
+                    seedSetting.CommandText = "INSERT OR IGNORE INTO settings (key, value) VALUES ($key, $value);";
+                    seedSetting.Parameters.AddWithValue("$key", key);
+                    seedSetting.Parameters.AddWithValue("$value", value);
+                    seedSetting.ExecuteNonQuery();
+                }
+
+                // Dictionnaire des actions TV disponibles (ex: LEFT, HOME, MUTE...),
+                // utilisé par la vue Paramètres > Touches pour peupler le sélecteur
+                // d'action à associer à une touche. Vivait auparavant en dur dans
+                // wwwroot/keybindings.js (BUTTON_GROUPS) ; centralisé ici pour rester
+                // la source unique de vérité, alignée sur le protocole SSAP webOS
+                // (cf. Controls.cs / webOS-ssap-reference).
+                using var actionsSeedCheck = conn.CreateCommand();
+                actionsSeedCheck.CommandText = "SELECT COUNT(*) FROM tv_actions;";
+                var actionsCount = (long)(actionsSeedCheck.ExecuteScalar() ?? 0L);
+                if (actionsCount == 0)
+                {
+                    var actionGroups = new (string Group, string[] Actions)[]
+                    {
+                        ("Directionnel", new[] { "LEFT", "RIGHT", "UP", "DOWN" }),
+                        ("Couleurs", new[] { "RED", "GREEN", "YELLOW", "BLUE" }),
+                        ("Chaîne / Volume", new[] { "CHANNELUP", "CHANNELDOWN", "VOLUMEUP", "VOLUMEDOWN", "MUTE" }),
+                        ("Lecture média", new[] { "PLAY", "PAUSE", "STOP", "REWIND", "FASTFORWARD" }),
+                        ("Navigation", new[] { "BACK", "EXIT", "ENTER", "HOME", "MENU", "QMENU" }),
+                        ("Streaming", new[] { "AMAZON", "NETFLIX" }),
+                        ("Affichage", new[] { "3D_MODE", "ASPECT_RATIO", "LIVE_ZOOM", "MAGNIFIER_ZOOM" }),
+                        ("Accessibilité", new[] { "AD", "CC", "SAP" }),
+                        ("TV en direct", new[] { "DASH", "GUIDE", "LIST", "PROGRAM" }),
+                        ("Tableau de bord", new[] { "INPUT_HUB", "MYAPPS", "RECENT" }),
+                        ("Divers", new[] { "POWER", "INFO", "RECORD", "SCREEN_REMOTE", "TELETEXT" }),
+                        ("Numérique", new[] { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "ASTERISK" }),
+                        ("Texte", new[] { "TEXTOPTION" }),
+                    };
+                    var order = 0;
+                    foreach (var (group, actions) in actionGroups)
+                    {
+                        foreach (var action in actions)
+                        {
+                            using var seedAction = conn.CreateCommand();
+                            seedAction.CommandText = """
+                                INSERT INTO tv_actions (id, group_name, sort_order) VALUES ($id, $group, $order);
+                                """;
+                            seedAction.Parameters.AddWithValue("$id", action);
+                            seedAction.Parameters.AddWithValue("$group", group);
+                            seedAction.Parameters.AddWithValue("$order", order++);
+                            seedAction.ExecuteNonQuery();
+                        }
+                    }
                 }
             }
         }
@@ -274,6 +401,79 @@ namespace WebOsTv.Web
                 cmd.CommandText = "DELETE FROM key_bindings WHERE key = $key;";
                 cmd.Parameters.AddWithValue("$key", key);
                 cmd.ExecuteNonQuery();
+            }
+        }
+
+        // --- Réglages applicatifs (clé/valeur générique, cf. constantes Setting*
+        // en tête de classe pour la liste des clés connues et le format attendu
+        // de leur valeur). ---
+
+        public string GetSetting(string key, string defaultValue)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT value FROM settings WHERE key = $key;";
+                cmd.Parameters.AddWithValue("$key", key);
+                var result = cmd.ExecuteScalar();
+                return result is null or DBNull ? defaultValue : (string)result;
+            }
+        }
+
+        public double GetSettingDouble(string key, double defaultValue)
+        {
+            var raw = GetSetting(key, defaultValue.ToString(CultureInfo.InvariantCulture));
+            return double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+                ? value
+                : defaultValue;
+        }
+
+        public bool GetSettingBool(string key, bool defaultValue)
+            => GetSetting(key, defaultValue ? "1" : "0") == "1";
+
+        public void SetSetting(string key, string value)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO settings (key, value) VALUES ($key, $value)
+                    ON CONFLICT(key) DO UPDATE SET value = $value;
+                    """;
+                cmd.Parameters.AddWithValue("$key", key);
+                cmd.Parameters.AddWithValue("$value", value);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // --- Dictionnaire des actions TV (cf. seed dans Initialize) : lu par la
+        // vue Paramètres > Touches pour peupler le sélecteur d'action, groupé et
+        // ordonné comme au moment du seed. ---
+
+        public List<TvActionGroup> GetTvActions()
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT id, group_name FROM tv_actions ORDER BY sort_order;";
+                using var reader = cmd.ExecuteReader();
+                var groups = new List<TvActionGroup>();
+                TvActionGroup? current = null;
+                while (reader.Read())
+                {
+                    var id = reader.GetString(0);
+                    var groupName = reader.GetString(1);
+                    if (current == null || current.Group != groupName)
+                    {
+                        current = new TvActionGroup(groupName, new List<string>());
+                        groups.Add(current);
+                    }
+                    current.Actions.Add(id);
+                }
+                return groups;
             }
         }
 
