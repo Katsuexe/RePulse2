@@ -1,5 +1,5 @@
 // Squelette partagé des vues authentifiées : topbar mobile + tabbar
-// (transformée en sidebar par CSS ≥ 900px), statut TV, garde de session,
+// (transformée en sidebar par CSS selon le type de pointeur détecté), statut TV, garde de session,
 // pilotage du loader plein écran, synchronisation du thème avec la base.
 
 const NAV_ITEMS = [

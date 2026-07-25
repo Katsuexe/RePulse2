@@ -1,7 +1,9 @@
 /* =========================================================================
    RePulse2 — feuille de style unifiée (refonte UX)
    - 2 thèmes : sombre (défaut) et clair, sélectionnés via [data-theme]
-   - 2 layouts : mobile/tablette (< 900px, tabbar bas) et PC (≥ 900px, sidebar)
+   - 2 layouts : tactile/mobile (pointer:coarse ou pas de survol, tabbar bas)
+     et PC (pointer:fine + souris/trackpad, sidebar) — détection du type de
+     client (capacité d'entrée), pas de la largeur de fenêtre
    - loader plein écran, squelettes, micro-animations
    ========================================================================= */
 
@@ -189,7 +191,7 @@ button.pressed, button.pressed:hover {
 @keyframes loader-spin { to { transform: rotate(360deg); } }
 @keyframes loader-pulse { 0%, 100% { opacity: 0.5 } 50% { opacity: 1 } }
 
-/* ---------- Layout mobile (par défaut, < 900px) ----------------------- */
+/* ---------- Layout mobile/tactile (par défaut) -------------------------- */
 
 .app-shell {
   display: flex; flex-direction: column;
@@ -257,13 +259,14 @@ button.pressed, button.pressed:hover {
 .app-tabbar a { position: relative; }
 
 /* Ces deux blocs n'ont de sens que dans la sidebar desktop : masqués par
-   défaut (mobile), ils sont réaffichés dans le media query ≥ 900px. */
+   défaut (tactile), ils sont réaffichés dès qu'un pointeur fin (souris/
+   trackpad) est détecté comme entrée principale. */
 .app-tabbar .brand-desktop { display: none; }
 .app-tabbar .sidebar-status { display: none; }
 
-/* ---------- Sidebar desktop (≥ 900px) --------------------------------- */
+/* ---------- Sidebar desktop (pointeur fin + survol) --------------------- */
 
-@media (min-width: 900px) {
+@media (pointer: fine) and (hover: hover) {
   .app-shell {
     display: grid;
     grid-template-columns: var(--sidebar-width) 1fr;
@@ -399,7 +402,7 @@ button.pressed, button.pressed:hover {
   font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em;
   color: var(--text);
 }
-@media (min-width: 900px) { .view-title { font-size: 1.5rem; } }
+@media (pointer: fine) and (hover: hover) { .view-title { font-size: 1.5rem; } }
 
 /* ---------- Connexion (index) ----------------------------------------- */
 
@@ -489,7 +492,7 @@ button.pressed, button.pressed:hover {
    n'existent que sur PC, le pavé tactile est le mode principal sur mobile. */
 .mobile-only { display: block; }
 .pc-only { display: none; }
-@media (min-width: 900px) {
+@media (pointer: fine) and (hover: hover) {
   .mobile-only { display: none; }
   .pc-only { display: block; }
   .row.pc-only { display: flex; }
@@ -636,7 +639,7 @@ kbd {
   gap: 16px;
   width: 100%;
 }
-@media (min-width: 900px) {
+@media (pointer: fine) and (hover: hover) {
   .apps-grid { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 20px; }
 }
 .app-tile {
@@ -727,7 +730,7 @@ kbd {
 :root[data-theme="dark"] .segmented button.active { background: var(--surface-3); color: var(--text); }
 
 /* Layout PC : Paramètres en 2 colonnes */
-@media (min-width: 900px) {
+@media (pointer: fine) and (hover: hover) {
   .settings-two-col {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
