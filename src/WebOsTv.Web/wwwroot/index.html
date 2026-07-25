@@ -5,46 +5,50 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>WebOS TV — Connexion</title>
 <link rel="stylesheet" href="style.css" />
-<style>
-  .tv-chip {
-    border-radius: 999px; padding: 8px 16px; font-size: 0.9rem;
-    background: #1c1f26; border: 1px solid #333;
-  }
-  .tv-chip.selected { background: #3d5afe; border-color: #3d5afe; }
-  #discoverBtn.loading { opacity: 0.6; pointer-events: none; }
-  #tvResults:empty { display: none; }
-  .field { display: flex; flex-direction: column; gap: 6px; }
-  .field label { font-size: 0.8rem; opacity: 0.6; }
-</style>
 </head>
 <body>
-  <h1>📺 Télécommande WebOS TV</h1>
+  <main class="container">
+    <header class="hero">
+      <h1>WebOS TV</h1>
+      <small>Télécommande web pour ta TV LG</small>
+    </header>
 
-  <div class="card">
-    <h2>1. Trouver la TV</h2>
-    <div class="row">
-      <button id="discoverBtn" type="button" class="primary">🔍 Rechercher sur le réseau</button>
-    </div>
-    <p id="discoverStatus" class="hint"></p>
-    <div id="tvResults" class="row"></div>
-  </div>
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <span class="step-num">01 — RÉSEAU</span>
+          <h2 style="margin-top:4px;">Trouver la TV</h2>
+        </div>
+        <button id="discoverBtn" type="button" class="ghost">Rechercher</button>
+      </div>
+      <p id="discoverStatus" class="hint">Cherche automatiquement les TV LG allumées sur le même Wi-Fi.</p>
+      <div id="tvResults" class="row"></div>
+    </section>
 
-  <div class="card">
-    <h2>2. Se connecter</h2>
-    <div class="field">
-      <label for="host">Adresse IP de la TV</label>
-      <input id="host" list="tvList" placeholder="ex: 192.168.1.20" />
-      <datalist id="tvList"></datalist>
-    </div>
-    <label><input type="checkbox" id="secure" /> Connexion sécurisée (wss)</label>
-    <button id="connectBtn" class="primary">Connecter</button>
-    <p id="connectStatus" class="hint"></p>
-  </div>
+    <section class="card">
+      <div>
+        <span class="step-num">02 — APPAIRAGE</span>
+        <h2 style="margin-top:4px;">Se connecter</h2>
+      </div>
+      <div class="field">
+        <label for="host">Adresse IP</label>
+        <input id="host" list="tvList" placeholder="192.168.1.20" autocomplete="off" />
+        <datalist id="tvList"></datalist>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="secure" />
+        <span class="track"></span>
+        <span>Connexion sécurisée (wss)</span>
+      </label>
+      <button id="connectBtn" class="primary">Connecter</button>
+      <p id="connectStatus" class="hint"></p>
+    </section>
 
-  <p class="hint">
-    Première connexion à une TV : une popup d'appairage apparaît sur l'écran, accepte-la avec la
-    télécommande physique. Les connexions suivantes seront instantanées.
-  </p>
+    <p class="hint">
+      Première connexion : une popup d'appairage apparaît sur la TV, valide-la avec la
+      télécommande physique. Les fois suivantes sont instantanées.
+    </p>
+  </main>
 
   <script src="api.js"></script>
   <script src="connect.js"></script>

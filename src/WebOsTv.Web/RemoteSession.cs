@@ -159,6 +159,7 @@ namespace WebOsTv.Web
         public Task NotifyAsync(string message) => RequireSystem().NotifyAsync(message);
         public Task PowerOffAsync() => RequireSystem().PowerOffAsync();
         public Task<List<Application>> ListAppsAsync() => RequireApps().ListAppsAsync();
+        public Task<List<Application>> ListLaunchPointsAsync() => RequireApps().ListLaunchPointsAsync();
 
         public Task LaunchAsync(string appId)
         {

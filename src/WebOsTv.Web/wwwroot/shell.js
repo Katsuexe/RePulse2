@@ -1,0 +1,71 @@
+// Squelette partagé par les vues authentifiées (remote / apps / media).
+
+const NAV_ITEMS = [
+  { href: 'remote.html', label: 'Télécommande' },
+  { href: 'apps.html',   label: 'Applications' },
+  { href: 'media.html',  label: 'Média' },
+];
+
+function currentPage() {
+  return window.location.pathname.split('/').pop() || 'remote.html';
+}
+
+function renderTopbar() {
+  const mount = document.getElementById('topbar');
+  if (!mount) return;
+  const page = currentPage();
+
+  const left = document.createElement('div');
+  left.className = 'topbar-status';
+
+  const status = document.createElement('span');
+  status.id = 'status';
+  status.className = 'status-badge';
+  status.textContent = 'Connexion…';
+  left.appendChild(status);
+
+  const back = document.createElement('a');
+  back.className = 'link-back';
+  back.href = 'index.html';
+  back.textContent = 'Changer';
+  left.appendChild(back);
+
+  const nav = document.createElement('nav');
+  nav.className = 'nav-tabs';
+  NAV_ITEMS.forEach(item => {
+    const a = document.createElement('a');
+    a.href = item.href;
+    a.textContent = item.label;
+    if (item.href === page) a.classList.add('active');
+    nav.appendChild(a);
+  });
+
+  mount.appendChild(left);
+  mount.appendChild(nav);
+}
+
+function setStatus(text, cls) {
+  const el = document.getElementById('status');
+  if (!el) return;
+  el.textContent = text;
+  el.className = 'status-badge' + (cls ? ' ' + cls : '');
+}
+
+async function guardConnection() {
+  try {
+    const status = await getStatus();
+    if (!status.connected) {
+      window.location.href = 'index.html';
+      return null;
+    }
+    setStatus(status.host, 'ok');
+    return status;
+  } catch {
+    setStatus('Erreur', 'err');
+    return null;
+  }
+}
+
+renderTopbar();
+guardConnection();
+setInterval(guardConnection, 8000);
