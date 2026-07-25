@@ -63,6 +63,32 @@ themeSegmented?.querySelectorAll('button').forEach(btn => {
 });
 
 // ============================================================================
+// PLEIN ÉCRAN (seul point de sortie de l'app, cf. fullscreen.js)
+// ============================================================================
+const fsExitBtn = document.getElementById('fsExitBtn');
+const fsEnterBtn = document.getElementById('fsEnterBtn');
+const fsHint = document.getElementById('fsHint');
+
+function refreshFsHint() {
+  if (!fsHint || !window.RePulseFullscreen) return;
+  fsHint.textContent = window.RePulseFullscreen.isActive()
+    ? 'Actuellement en plein écran.'
+    : 'Actuellement en fenêtré — touche/clique n\'importe où pour le réactiver, ou utilise le bouton ci-dessus.';
+}
+
+fsExitBtn?.addEventListener('click', () => {
+  window.RePulseFullscreen?.exit();
+  setTimeout(refreshFsHint, 200);
+});
+fsEnterBtn?.addEventListener('click', () => {
+  window.RePulseFullscreen?.setDisabled(false);
+  window.RePulseFullscreen?.enter();
+  setTimeout(refreshFsHint, 200);
+});
+document.addEventListener('fullscreenchange', refreshFsHint);
+refreshFsHint();
+
+// ============================================================================
 // CONNEXION (affichage TV courante)
 // ============================================================================
 const settingsHostEl = document.getElementById('settingsHost');

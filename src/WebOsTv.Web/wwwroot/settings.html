@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="style.css?v=7" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
+<script src="fullscreen.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -32,6 +33,20 @@
           qui pilotent cette TV le retrouvent au prochain chargement. "Auto" suit la préférence
           système (jour / nuit).
         </p>
+      </div>
+
+      <!-- ============================= PLEIN ÉCRAN ======================== -->
+      <div class="card">
+        <h2>Plein écran</h2>
+        <p class="hint">
+          RePulse se lance en plein écran par défaut. C'est ici, et uniquement ici,
+          que tu peux en sortir ou le réactiver.
+        </p>
+        <div class="row">
+          <button id="fsExitBtn" type="button" class="ghost">Quitter le plein écran</button>
+          <button id="fsEnterBtn" type="button">Réactiver le plein écran</button>
+        </div>
+        <p id="fsHint" class="hint"></p>
       </div>
 
       <!-- ============================= CONNEXION ========================== -->
