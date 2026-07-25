@@ -258,6 +258,42 @@ button.pressed, button.pressed:hover {
   text-align: center;
 }
 
+/* --- Contrôle souris (pointer lock) --- */
+#mouseToggleBtn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* --- Contrôle souris (pavé tactile, PC + mobile) --- */
+.mouse-surface {
+  margin-top: 12px;
+  height: 160px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 16px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  user-select: none;
+  /* Empêche le navigateur d'interpréter le geste comme un scroll/zoom
+     de page : c'est ce qui rend un pavé tactile "sans effet" sur mobile
+     si on l'oublie. */
+  touch-action: none;
+  cursor: grab;
+}
+.mouse-surface.active {
+  border-style: solid;
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  cursor: grabbing;
+}
+
 details.help {
   border: 1px solid var(--border);
   border-radius: var(--r-md);

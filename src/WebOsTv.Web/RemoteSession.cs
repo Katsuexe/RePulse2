@@ -197,6 +197,7 @@ namespace WebOsTv.Web
         // Envoie du texte au champ de saisie actuellement focus sur la TV
         // (lettres, espace, ou contenu du presse-papier collé via Ctrl+V).
         public Task TypeAsync(string text) => RequireInput().TypeAsync(text);
+        public Task DeleteAsync(int count = 1) => RequireInput().DeleteAsync(count);
 
         public Task MouseMoveAsync(int dx, int dy, int drag = 0) => RequireInput().MoveAsync(dx, dy, drag);
         public Task MouseClickAsync() => RequireInput().ClickAsync();

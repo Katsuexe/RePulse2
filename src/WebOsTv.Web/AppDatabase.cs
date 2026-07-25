@@ -92,12 +92,16 @@ namespace WebOsTv.Web
                 var count = (long)(seedCheck.ExecuteScalar() ?? 0L);
                 if (count == 0)
                 {
+                    // Les lettres seules sont réservées à la saisie de texte quand le
+                    // clavier virtuel de la TV est affiché (cf. remote.js) : tout
+                    // raccourci lettre doit donc passer par un modificateur (Alt+lettre)
+                    // pour ne jamais entrer en conflit avec la frappe de texte.
                     var defaults = new (string Key, string Action)[]
                     {
                         ("ArrowLeft", "LEFT"), ("ArrowRight", "RIGHT"),
                         ("ArrowUp", "UP"), ("ArrowDown", "DOWN"),
                         ("Enter", "OK"), ("Escape", "HOME"), ("Backspace", "BACK"),
-                        ("h", "HOME"), ("m", "MUTE"),
+                        ("Alt+h", "HOME"), ("Alt+m", "MUTE"),
                         ("+", "VOLUMEUP"), ("-", "VOLUMEDOWN"),
                         ("PageUp", "CHANNELUP"), ("PageDown", "CHANNELDOWN"),
                         (" ", "PLAY"),
@@ -125,6 +129,27 @@ namespace WebOsTv.Web
                         WHERE key = 'Escape' AND action = 'BACK';
                         """;
                     migrateEscape.ExecuteNonQuery();
+
+                    // Migration douce pour les bases existantes créées avant l'ajout du
+                    // support Alt+lettre : les lettres seules sont désormais réservées à
+                    // la saisie de texte (mode clavier virtuel côté TV), donc tout
+                    // raccourci "lettre nue" (ex: "h") est renommé en "Alt+lettre" (ex:
+                    // "Alt+h"). On ne touche pas si une combinaison Alt+lettre existe déjà
+                    // pour cette lettre (choix explicite de l'utilisateur, on ne l'écrase
+                    // pas et on laisse simplement l'ancien mapping "lettre nue" tel quel
+                    // pour qu'il reste visible et modifiable depuis l'écran de config).
+                    using var migrateLetters = conn.CreateCommand();
+                    migrateLetters.CommandText = """
+                        UPDATE key_bindings
+                        SET key = 'Alt+' || LOWER(key)
+                        WHERE LENGTH(key) = 1
+                          AND key GLOB '[A-Za-z]'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM key_bindings kb2
+                              WHERE kb2.key = 'Alt+' || LOWER(key_bindings.key)
+                          );
+                        """;
+                    migrateLetters.ExecuteNonQuery();
                 }
             }
         }

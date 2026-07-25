@@ -21,3 +21,34 @@ async function apiPost(path, body) {
 async function getStatus() {
   return apiGet('/api/status');
 }
+
+// --- Combinaisons de touches (partagé entre remote.js et keybindings.js) --
+// Format canonique stocké en base : modificateurs dans l'ordre fixe
+// Ctrl+Alt+Shift+Meta, suivis de la touche (minuscule pour les lettres afin
+// que Shift+a et a restent la même touche "a" — seule la présence du
+// modificateur Shift dans le préfixe distingue les deux combinaisons).
+function comboFromEvent(e) {
+  const parts = [];
+  if (e.ctrlKey) parts.push('Ctrl');
+  if (e.altKey) parts.push('Alt');
+  if (e.shiftKey) parts.push('Shift');
+  if (e.metaKey) parts.push('Meta');
+  let key = e.key;
+  if (key.length === 1) key = key.toLowerCase();
+  parts.push(key);
+  return parts.join('+');
+}
+
+const COMBO_BASE_LABELS = {
+  ' ': 'Espace', 'ArrowLeft': '← Flèche gauche', 'ArrowRight': '→ Flèche droite',
+  'ArrowUp': '↑ Flèche haut', 'ArrowDown': '↓ Flèche bas', 'Enter': 'Entrée',
+  'Escape': 'Échap', 'Backspace': 'Retour arrière', 'Delete': 'Suppr',
+  'PageUp': 'Page précédente', 'PageDown': 'Page suivante',
+};
+
+function comboLabel(combo) {
+  const segments = combo.split('+');
+  const base = segments.pop();
+  const baseLabel = COMBO_BASE_LABELS[base] || (base.length === 1 ? base.toUpperCase() : base);
+  return segments.length ? `${segments.join('+')}+${baseLabel}` : baseLabel;
+}

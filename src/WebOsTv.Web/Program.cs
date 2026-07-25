@@ -128,6 +128,19 @@ app.MapPost("/api/type", async (RemoteSession session, TypeRequest req) =>
     }
 });
 
+app.MapPost("/api/delete", async (RemoteSession session, DeleteRequest req) =>
+{
+    try
+    {
+        await session.DeleteAsync(req.Count <= 0 ? 1 : req.Count);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
 app.MapPost("/api/volume", async (RemoteSession session, VolumeRequest req) =>
 {
     try
@@ -346,5 +359,6 @@ record MuteRequest(bool Value);
 record NotifyRequest(string Message);
 record LaunchRequest(string AppId);
 record MoveRequest(int Dx, int Dy, int Drag = 0);
+record DeleteRequest(int Count = 1);
 record ScrollRequest(int Dx, int Dy);
 record KeyBindingRequest(string Key, string Action);

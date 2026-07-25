@@ -52,24 +52,23 @@ actionEl.addEventListener('change', () => {
   customWrap.style.display = actionEl.value === '__custom__' ? 'flex' : 'none';
 });
 
-const KEY_LABELS = {
-  ' ': 'Espace', 'ArrowLeft': '← Flèche gauche', 'ArrowRight': '→ Flèche droite',
-  'ArrowUp': '↑ Flèche haut', 'ArrowDown': '↓ Flèche bas', 'Enter': 'Entrée',
-  'Escape': 'Échap', 'Backspace': 'Retour arrière', 'PageUp': 'Page précédente',
-  'PageDown': 'Page suivante',
-};
 function keyLabel(key) {
-  return KEY_LABELS[key] || key;
+  return comboLabel(key);
 }
 
 let capturing = false;
 captureBtn.addEventListener('click', () => {
   if (capturing) return;
   capturing = true;
-  captureBtn.textContent = 'Appuie sur une touche…';
+  captureBtn.textContent = 'Appuie sur une touche (ou une combinaison)…';
   const onKey = (e) => {
     e.preventDefault();
-    keyEl.value = e.key;
+    // Une touche modificatrice pressée seule (Alt, Ctrl, Shift, Meta) n'est
+    // pas encore une combinaison exploitable : on attend la touche
+    // "de base" qui l'accompagne pour capturer l'ensemble d'un coup
+    // (ex: Alt+h), plutôt que de capturer juste "Alt".
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+    keyEl.value = comboFromEvent(e);
     capturing = false;
     captureBtn.textContent = 'Capturer';
     window.removeEventListener('keydown', onKey, true);

@@ -48,6 +48,22 @@
       </div>
     </section>
 
+    <section class="card">
+      <div class="card-head">
+        <h2 style="margin-top:4px;">Souris</h2>
+        <button id="mouseToggleBtn" type="button" class="ghost">🖱️ Activer la souris</button>
+      </div>
+      <p class="hint">
+        Sur PC : le bouton verrouille la souris et ses déplacements pilotent le pointeur de la TV
+        (clic gauche = OK). <kbd>Échap</kbd> ou <kbd>Ctrl+Maj+M</kbd> pour désactiver.
+        Sur mobile/tablette (pas de souris à verrouiller) : utilisez le pavé tactile ci-dessous
+        comme un trackpad — faites glisser le doigt pour déplacer le pointeur, tapez pour cliquer.
+      </p>
+      <div id="mouseSurface" class="mouse-surface" aria-label="Pavé tactile souris">
+        Glisser pour déplacer · Taper pour cliquer
+      </div>
+    </section>
+
     <div id="keylog"></div>
 
     <details class="help">
@@ -62,7 +78,8 @@
         <kbd>PgUp / PgDn</kbd> Chaîne ·
         <kbd>0-9</kbd> envoyés directement à la TV ·
         lettres et <kbd>Espace</kbd> saisis comme texte si un champ est ouvert sur la TV ·
-        <kbd>Ctrl+V</kbd> colle le presse-papier dans ce champ.
+        <kbd>Ctrl+V</kbd> colle le presse-papier dans ce champ ·
+        <kbd>Ctrl+Maj+M</kbd> active/désactive le contrôle souris.
       </p>
     </details>
   </main>
