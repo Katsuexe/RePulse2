@@ -330,7 +330,7 @@ namespace WebOsTv
                 {
                     if (status)
                     {
-                        var list = ParseApplications(el);
+                        var list = ParseApplications(el, "apps");
                         callback(true, list);
                     }
                     else
@@ -343,15 +343,50 @@ namespace WebOsTv
             var res = await ExecCommandAsync("ssap://com.webos.applicationManager/listApps", null, block: block, callback: wrapperCallback, returnFn: returnFn);
             if (block && callback == null)
             {
-                return ParseApplications(res);
+                return ParseApplications(res, "apps");
             }
             return null!;
         }
 
-        private List<Application> ParseApplications(JsonElement rootPayload)
+        // Contrairement à listApps (catalogue brut de toutes les apps installées,
+        // pas forcément dans un ordre utile), listLaunchPoints reflète les
+        // raccourcis tels qu'affichés sur l'écran d'accueil de la TV, dans le
+        // même ordre (y compris après un réarrangement manuel par l'utilisateur
+        // depuis la télécommande LG). C'est ce qu'utilisent la plupart des
+        // implémentations tierces (pylgtv, bscpylgtv, node webos-client, etc.)
+        // pour reproduire fidèlement le launcher.
+        public async Task<List<Application>> ListLaunchPointsAsync(bool block = true, Action<bool, List<Application>>? callback = null)
+        {
+            Func<JsonElement, JsonElement> returnFn = p => p;
+            Action<bool, JsonElement>? wrapperCallback = null;
+            if (callback != null)
+            {
+                wrapperCallback = (status, el) =>
+                {
+                    if (status)
+                    {
+                        var list = ParseApplications(el, "launchPoints");
+                        callback(true, list);
+                    }
+                    else
+                    {
+                        callback(false, null!);
+                    }
+                };
+            }
+
+            var res = await ExecCommandAsync("ssap://com.webos.applicationManager/listLaunchPoints", null, block: block, callback: wrapperCallback, returnFn: returnFn);
+            if (block && callback == null)
+            {
+                return ParseApplications(res, "launchPoints");
+            }
+            return null!;
+        }
+
+        private List<Application> ParseApplications(JsonElement rootPayload, string arrayProperty)
         {
             var list = new List<Application>();
-            if (rootPayload.TryGetProperty("apps", out var appsProp) && appsProp.ValueKind == JsonValueKind.Array)
+            if (rootPayload.TryGetProperty(arrayProperty, out var appsProp) && appsProp.ValueKind == JsonValueKind.Array)
             {
                 foreach (var appEl in appsProp.EnumerateArray())
                 {

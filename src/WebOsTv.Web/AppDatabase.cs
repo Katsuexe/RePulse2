@@ -96,7 +96,7 @@ namespace WebOsTv.Web
                     {
                         ("ArrowLeft", "LEFT"), ("ArrowRight", "RIGHT"),
                         ("ArrowUp", "UP"), ("ArrowDown", "DOWN"),
-                        ("Enter", "OK"), ("Escape", "BACK"), ("Backspace", "BACK"),
+                        ("Enter", "OK"), ("Escape", "HOME"), ("Backspace", "BACK"),
                         ("h", "HOME"), ("m", "MUTE"),
                         ("+", "VOLUMEUP"), ("-", "VOLUMEDOWN"),
                         ("PageUp", "CHANNELUP"), ("PageDown", "CHANNELDOWN"),
@@ -110,6 +110,21 @@ namespace WebOsTv.Web
                         seed.Parameters.AddWithValue("$action", action);
                         seed.ExecuteNonQuery();
                     }
+                }
+                else
+                {
+                    // Migration douce pour les bases existantes créées avant ce
+                    // changement de défaut : si Échap est toujours sur l'ancien
+                    // réglage par défaut (BACK), on la bascule sur HOME. On ne
+                    // touche pas si l'utilisateur l'a déjà réaffectée à autre
+                    // chose entre-temps (BACK ou HOME custom, etc.) pour ne
+                    // jamais écraser un choix explicite.
+                    using var migrateEscape = conn.CreateCommand();
+                    migrateEscape.CommandText = """
+                        UPDATE key_bindings SET action = 'HOME'
+                        WHERE key = 'Escape' AND action = 'BACK';
+                        """;
+                    migrateEscape.ExecuteNonQuery();
                 }
             }
         }

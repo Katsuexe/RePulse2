@@ -1,3 +1,4 @@
+using WebOsTv;
 using WebOsTv.Web;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -134,7 +135,21 @@ app.MapGet("/api/apps", async (RemoteSession session) =>
 {
     try
     {
-        var apps = await session.ListAppsAsync();
+        // listLaunchPoints reproduit l'ordre réel de l'écran d'accueil de la TV
+        // (y compris après réarrangement manuel des tuiles) ; listApps ne
+        // renvoie que le catalogue brut, dans un ordre qui ne correspond pas
+        // forcément à ce que l'utilisateur voit sur sa TV. On retombe sur
+        // listApps si jamais un firmware plus ancien ne supporte pas l'appel.
+        List<Application> apps;
+        try
+        {
+            apps = await session.ListLaunchPointsAsync();
+        }
+        catch
+        {
+            apps = await session.ListAppsAsync();
+        }
+
         var result = apps.Select(a => new
         {
             id = a.Id,
