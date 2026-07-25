@@ -128,6 +128,28 @@ function iconProxyUrl(tvIconUrl, bust) {
   return `/api/app-icon?${params.toString()}`;
 }
 
+// La TV refuse aujourd'hui de servir la quasi-totalité des icônes (firmwares
+// récents qui verrouillent l'accès externe à /resources/) : sans ceci, toutes
+// les tuiles retombent sur le même pictogramme générique, indiscernables les
+// unes des autres. On génère donc une couleur + initiale stables par app.
+function appFallbackColor(seed) {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i++) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  const hue = hash % 360;
+  return `hsl(${hue}, 45%, 32%)`;
+}
+
+function buildFallbackTile(name) {
+  const fallback = document.createElement('div');
+  fallback.className = 'app-icon-fallback';
+  const label = (name || '?').trim();
+  fallback.textContent = label ? [...label][0] : '?';
+  fallback.style.background = appFallbackColor(label || 'app');
+  return fallback;
+}
+
 async function loadApps(forceRefreshIcons = false) {
   appsStatusEl.textContent = 'Chargement des applications…';
   appsGridEl.innerHTML = '';
@@ -156,20 +178,15 @@ async function loadApps(forceRefreshIcons = false) {
         const img = document.createElement('img');
         img.src = iconProxyUrl(app.icon, bust);
         img.alt = app.title;
-        // Si l'icône ne charge pas (app sans icône exploitable, timeout TV...),
-        // on retombe sur un pictogramme générique plutôt qu'une image cassée.
+        // Si l'icône ne charge pas (TV qui refuse de la servir, timeout...),
+        // on retombe sur une pastille colorée avec l'initiale de l'app plutôt
+        // qu'une image cassée ou un pictogramme générique identique pour tous.
         img.addEventListener('error', () => {
-          const fallback = document.createElement('div');
-          fallback.className = 'app-icon-fallback';
-          fallback.textContent = '📺';
-          img.replaceWith(fallback);
+          img.replaceWith(buildFallbackTile(app.title || app.id));
         });
         tile.appendChild(img);
       } else {
-        const fallback = document.createElement('div');
-        fallback.className = 'app-icon-fallback';
-        fallback.textContent = '📺';
-        tile.appendChild(fallback);
+        tile.appendChild(buildFallbackTile(app.title || app.id));
       }
 
       const label = document.createElement('span');

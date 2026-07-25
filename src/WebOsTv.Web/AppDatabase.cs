@@ -3,7 +3,7 @@ using Microsoft.Data.Sqlite;
 namespace WebOsTv.Web
 {
     public record TvProfile(string Host, string? Alias, bool Secure);
-    public record IconCacheEntry(byte[] Bytes, string ContentType);
+    public record IconCacheEntry(byte[] Bytes, string ContentType, bool Failed = false);
 
     /// <summary>
     /// Petite base SQLite embarquée (fichier unique, aucun serveur) qui remplace
@@ -57,10 +57,33 @@ namespace WebOsTv.Web
                         url          TEXT PRIMARY KEY,
                         content_type TEXT NOT NULL,
                         bytes        BLOB NOT NULL,
+                        failed       INTEGER NOT NULL DEFAULT 0,
                         cached_at    TEXT NOT NULL DEFAULT (datetime('now'))
                     );
                     """;
                 cmd.ExecuteNonQuery();
+
+                // Migration douce pour les bases créées avant l'ajout de la colonne
+                // `failed` (cache négatif) : on l'ajoute si elle n'existe pas déjà.
+                using var checkColumn = conn.CreateCommand();
+                checkColumn.CommandText = "PRAGMA table_info(icon_cache);";
+                using var columnReader = checkColumn.ExecuteReader();
+                var hasFailedColumn = false;
+                while (columnReader.Read())
+                {
+                    if (string.Equals(columnReader.GetString(1), "failed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        hasFailedColumn = true;
+                        break;
+                    }
+                }
+                columnReader.Close();
+                if (!hasFailedColumn)
+                {
+                    using var addColumn = conn.CreateCommand();
+                    addColumn.CommandText = "ALTER TABLE icon_cache ADD COLUMN failed INTEGER NOT NULL DEFAULT 0;";
+                    addColumn.ExecuteNonQuery();
+                }
 
                 // Mapping par défaut à la 1ère création, pour que /api/keybindings
                 // ne soit jamais vide sur une base fraîche.
@@ -204,14 +227,15 @@ namespace WebOsTv.Web
             {
                 using var conn = Open();
                 using var cmd = conn.CreateCommand();
-                cmd.CommandText = "SELECT content_type, bytes FROM icon_cache WHERE url = $url;";
+                cmd.CommandText = "SELECT content_type, bytes, failed FROM icon_cache WHERE url = $url;";
                 cmd.Parameters.AddWithValue("$url", url);
                 using var reader = cmd.ExecuteReader();
                 if (!reader.Read()) return null;
 
                 var contentType = reader.GetString(0);
                 var bytes = (byte[])reader["bytes"];
-                return new IconCacheEntry(bytes, contentType);
+                var failed = reader.GetInt64(2) != 0;
+                return new IconCacheEntry(bytes, contentType, failed);
             }
         }
 
@@ -222,16 +246,39 @@ namespace WebOsTv.Web
                 using var conn = Open();
                 using var cmd = conn.CreateCommand();
                 cmd.CommandText = """
-                    INSERT INTO icon_cache (url, content_type, bytes, cached_at)
-                    VALUES ($url, $contentType, $bytes, datetime('now'))
+                    INSERT INTO icon_cache (url, content_type, bytes, failed, cached_at)
+                    VALUES ($url, $contentType, $bytes, 0, datetime('now'))
                     ON CONFLICT(url) DO UPDATE SET
                         content_type = $contentType,
                         bytes        = $bytes,
+                        failed       = 0,
                         cached_at    = datetime('now');
                     """;
                 cmd.Parameters.AddWithValue("$url", url);
                 cmd.Parameters.AddWithValue("$contentType", contentType);
                 cmd.Parameters.AddWithValue("$bytes", bytes);
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        // Cache négatif : évite de retenter en boucle (à chaque ouverture de la
+        // vue Apps) des icônes que la TV refuse systématiquement de servir
+        // (ex: firmware récent qui verrouille l'accès externe à /resources/).
+        // Vidé par /api/app-icons/refresh comme le reste du cache.
+        public void SaveIconCacheFailure(string url)
+        {
+            lock (_lock)
+            {
+                using var conn = Open();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = """
+                    INSERT INTO icon_cache (url, content_type, bytes, failed, cached_at)
+                    VALUES ($url, '', X'', 1, datetime('now'))
+                    ON CONFLICT(url) DO UPDATE SET
+                        failed    = 1,
+                        cached_at = datetime('now');
+                    """;
+                cmd.Parameters.AddWithValue("$url", url);
                 cmd.ExecuteNonQuery();
             }
         }

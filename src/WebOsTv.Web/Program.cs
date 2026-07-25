@@ -225,6 +225,12 @@ app.MapGet("/api/app-icon", async (AppDatabase db, string url) =>
         var cached = db.GetCachedIcon(url);
         if (cached != null)
         {
+            // Cache négatif : on a déjà constaté que la TV refuse cette icône,
+            // pas la peine de retenter le réseau à chaque ouverture de la vue Apps.
+            if (cached.Failed)
+            {
+                return Results.NotFound();
+            }
             return Results.File(cached.Bytes, cached.ContentType);
         }
 
@@ -236,6 +242,12 @@ app.MapGet("/api/app-icon", async (AppDatabase db, string url) =>
         var response = await http.GetAsync(url);
         if (!response.IsSuccessStatusCode)
         {
+            // Logué explicitement : un vrai code HTTP renvoyé par la TV (souvent
+            // un firmware récent qui verrouille l'accès externe à /resources/)
+            // est très différent d'une exception réseau/TLS plus bas — sans ce
+            // log les deux étaient indistinguables en 404 générique.
+            Console.WriteLine($"[app-icon] TV response {(int)response.StatusCode} {response.ReasonPhrase} for {url}");
+            db.SaveIconCacheFailure(url);
             return Results.NotFound();
         }
 
@@ -244,8 +256,10 @@ app.MapGet("/api/app-icon", async (AppDatabase db, string url) =>
         db.SaveIconCache(url, bytes, contentType);
         return Results.File(bytes, contentType);
     }
-    catch
+    catch (Exception ex)
     {
+        Console.WriteLine($"[app-icon] EXCEPTION ({ex.GetType().Name}) for {url}: {ex.Message}");
+        db.SaveIconCacheFailure(url);
         return Results.NotFound();
     }
 });
