@@ -13,6 +13,19 @@ app.UseStaticFiles();
 app.MapGet("/api/status", (RemoteSession session) =>
     Results.Ok(new { connected = session.IsConnected, host = session.Host }));
 
+app.MapGet("/api/discover", async () =>
+{
+    try
+    {
+        var hosts = await WebOsTv.DiscoveryService.DiscoverAsync(hosts: true);
+        return Results.Ok(hosts.OrderBy(h => h).ToList());
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
 app.MapPost("/api/connect", async (RemoteSession session, ConnectRequest req) =>
 {
     try

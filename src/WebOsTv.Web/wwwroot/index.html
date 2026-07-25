@@ -47,18 +47,29 @@
   .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
   .hint { font-size: 0.8rem; opacity: 0.55; text-align: center; max-width: 420px; line-height: 1.4; }
   #keylog { font-size: 0.8rem; opacity: 0.5; height: 1.2em; }
+
+  .tv-chip {
+    border-radius: 999px; padding: 6px 14px; font-size: 0.9rem;
+    background: #1c1f26; border: 1px solid #333;
+  }
+  .tv-chip.selected { background: #3d5afe; border-color: #3d5afe; }
+  #discoverBtn.loading { opacity: 0.6; pointer-events: none; }
 </style>
 </head>
 <body>
   <h1>Télécommande WebOS TV — clavier PC</h1>
 
   <div id="connectBar">
-    <input id="host" placeholder="IP de la TV (ex: 192.168.1.20)" />
+    <input id="host" list="tvList" placeholder="IP de la TV (ex: 192.168.1.20)" />
+    <datalist id="tvList"></datalist>
+    <button id="discoverBtn" type="button">🔍 Découvrir</button>
     <label><input type="checkbox" id="secure" /> wss (sécurisé)</label>
     <button id="connectBtn">Connecter</button>
     <button id="disconnectBtn">Déconnecter</button>
   </div>
   <div id="status">Non connecté</div>
+  <div id="discoverStatus" class="hint"></div>
+  <div id="tvResults" class="row"></div>
 
   <div class="remote">
     <button class="up" data-btn="UP">▲</button>
