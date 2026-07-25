@@ -517,7 +517,14 @@ namespace WebOsTv
                 }
                 else
                 {
-                    _mouseWs = new SystemWebSocket(new ClientWebSocket());
+                    // La TV renvoie souvent un socketPath en wss:// avec un certificat
+                    // auto-signé (nom ne correspondant pas à l'IP), même quand la
+                    // connexion principale est en ws:// non sécurisé. On applique donc
+                    // ici le même bypass de validation que WebOsTvClient, pour éviter
+                    // un RemoteCertificateNameMismatch sur cette socket secondaire.
+                    var mouseClientWs = new ClientWebSocket();
+                    mouseClientWs.Options.RemoteCertificateValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
+                    _mouseWs = new SystemWebSocket(mouseClientWs);
                 }
 
                 _mouseSendLock = new SemaphoreSlim(1, 1);

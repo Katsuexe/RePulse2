@@ -55,22 +55,7 @@ app.MapPost("/api/connect", async (RemoteSession session, ConnectRequest req) =>
     }
     catch (Exception ex)
     {
-        // DIAGNOSTIC TEMPORAIRE : affiche la stack trace complète + les
-        // InnerException en cascade, dans la console serveur ET dans la
-        // réponse HTTP, pour identifier la vraie cause de l'échec de connexion.
-        Console.Error.WriteLine("=== /api/connect a échoué ===");
-        var current = ex;
-        var depth = 0;
-        while (current != null)
-        {
-            Console.Error.WriteLine($"[{depth}] {current.GetType().FullName}: {current.Message}");
-            Console.Error.WriteLine(current.StackTrace);
-            current = current.InnerException;
-            depth++;
-        }
-        Console.Error.WriteLine("=============================");
-
-        return Results.Problem(detail: ex.ToString(), title: ex.GetType().FullName);
+        return Results.Problem(ex.Message);
     }
 });
 
