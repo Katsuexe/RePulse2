@@ -1,0 +1,174 @@
+using WebOsTv.Web;
+
+var builder = WebApplication.CreateBuilder(args);
+
+var storePath = Path.Combine(AppContext.BaseDirectory, "pywebostv_store.json");
+builder.Services.AddSingleton(new RemoteSession(storePath));
+
+var app = builder.Build();
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapGet("/api/status", (RemoteSession session) =>
+    Results.Ok(new { connected = session.IsConnected, host = session.Host }));
+
+app.MapPost("/api/connect", async (RemoteSession session, ConnectRequest req) =>
+{
+    try
+    {
+        await session.ConnectAsync(req.Host, req.Secure);
+        return Results.Ok(new { connected = true, host = session.Host });
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/disconnect", async (RemoteSession session) =>
+{
+    await session.DisconnectAsync();
+    return Results.Ok(new { connected = false });
+});
+
+app.MapPost("/api/button", async (RemoteSession session, ButtonRequest req) =>
+{
+    try
+    {
+        await session.SendButtonAsync(req.Name);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/volume", async (RemoteSession session, VolumeRequest req) =>
+{
+    try
+    {
+        await session.SetVolumeAsync(req.Value);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/mute", async (RemoteSession session, MuteRequest req) =>
+{
+    try
+    {
+        await session.MuteAsync(req.Value);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/notify", async (RemoteSession session, NotifyRequest req) =>
+{
+    try
+    {
+        await session.NotifyAsync(req.Message);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/power-off", async (RemoteSession session) =>
+{
+    try
+    {
+        await session.PowerOffAsync();
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapGet("/api/apps", async (RemoteSession session) =>
+{
+    try
+    {
+        var apps = await session.ListAppsAsync();
+        return Results.Ok(apps.Select(a => new { id = a.Id, title = a.Title }));
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/launch", async (RemoteSession session, LaunchRequest req) =>
+{
+    try
+    {
+        await session.LaunchAsync(req.AppId);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/mouse/move", async (RemoteSession session, MoveRequest req) =>
+{
+    try
+    {
+        await session.MouseMoveAsync(req.Dx, req.Dy, req.Drag);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/mouse/click", async (RemoteSession session) =>
+{
+    try
+    {
+        await session.MouseClickAsync();
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.MapPost("/api/mouse/scroll", async (RemoteSession session, ScrollRequest req) =>
+{
+    try
+    {
+        await session.MouseScrollAsync(req.Dx, req.Dy);
+        return Results.Ok();
+    }
+    catch (Exception ex)
+    {
+        return Results.Problem(ex.Message);
+    }
+});
+
+app.Run();
+
+record ConnectRequest(string Host, bool Secure);
+record ButtonRequest(string Name);
+record VolumeRequest(int Value);
+record MuteRequest(bool Value);
+record NotifyRequest(string Message);
+record LaunchRequest(string AppId);
+record MoveRequest(int Dx, int Dy, int Drag = 0);
+record ScrollRequest(int Dx, int Dy);

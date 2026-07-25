@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/WebOsTv.Cli/WebOsTv.Cli.csproj" />
     <Project Path="src/WebOsTv/WebOsTv.csproj" />
+    <Project Path="src/WebOsTv.Web/WebOsTv.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/WebOsTv.Tests/WebOsTv.Tests.csproj" />
