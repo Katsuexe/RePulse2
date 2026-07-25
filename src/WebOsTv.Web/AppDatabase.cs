@@ -92,9 +92,25 @@ namespace WebOsTv.Web
         {
             var conn = new SqliteConnection(_connectionString);
             conn.Open();
-            using var pragma = conn.CreateCommand();
-            pragma.CommandText = "PRAGMA foreign_keys = ON;";
-            pragma.ExecuteNonQuery();
+            using (var pragma = conn.CreateCommand())
+            {
+                pragma.CommandText = "PRAGMA foreign_keys = ON;";
+                pragma.ExecuteNonQuery();
+            }
+            // Contournement pour les supports montés via FUSE (ex: carte SD/clé
+            // NTFS montée avec ntfs-3g, comme en dev) : ces pilotes ne gèrent pas
+            // correctement le verrouillage de fichiers (fcntl) dont SQLite a
+            // besoin pour son journal de transaction sur disque. Résultat : SQLite
+            // renvoie "attempt to write a readonly database" alors que les droits
+            // du fichier sont corrects. Garder le journal en mémoire évite ce
+            // verrouillage raté (léger compromis : moins de résilience en cas de
+            // crash brutal du process pendant une écriture, acceptable ici vu la
+            // nature des données — préférences locales, pas critiques).
+            using (var pragmaJournal = conn.CreateCommand())
+            {
+                pragmaJournal.CommandText = "PRAGMA journal_mode = MEMORY;";
+                pragmaJournal.ExecuteNonQuery();
+            }
             return conn;
         }
 
