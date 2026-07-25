@@ -135,13 +135,32 @@ app.MapGet("/api/apps", async (RemoteSession session) =>
     try
     {
         var apps = await session.ListAppsAsync();
-        return Results.Ok(apps.Select(a => new { id = a.Id, title = a.Title }));
+        var result = apps.Select(a => new
+        {
+            id = a.Id,
+            title = a.Title,
+            icon = GetStringField(a.Data, "icon") ?? GetStringField(a.Data, "largeIcon")
+        });
+        return Results.Ok(result);
     }
     catch (Exception ex)
     {
         return Results.Problem(ex.Message);
     }
 });
+
+static string? GetStringField(Dictionary<string, object> data, string key)
+{
+    if (data.TryGetValue(key, out var val))
+    {
+        if (val is System.Text.Json.JsonElement el)
+        {
+            return el.ValueKind == System.Text.Json.JsonValueKind.String ? el.GetString() : null;
+        }
+        return val?.ToString();
+    }
+    return null;
+}
 
 app.MapPost("/api/launch", async (RemoteSession session, LaunchRequest req) =>
 {

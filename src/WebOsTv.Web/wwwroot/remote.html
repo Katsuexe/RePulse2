@@ -6,7 +6,19 @@
 <title>Télécommande WebOS TV</title>
 <link rel="stylesheet" href="style.css" />
 <style>
-  .topbar { width: 100%; max-width: 480px; display: flex; justify-content: space-between; align-items: center; }
+  .topbar { width: 100%; max-width: 480px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+  .view-tabs { display: flex; gap: 4px; background: #1c1f26; border-radius: 999px; padding: 3px; }
+  .view-tabs button {
+    border-radius: 999px; padding: 6px 14px; font-size: 0.85rem; background: transparent; border: none;
+    color: inherit; opacity: 0.6; cursor: pointer;
+  }
+  .view-tabs button.active { background: #3d5afe; opacity: 1; }
+
+  .view-viewport { width: 100%; max-width: 480px; overflow: hidden; }
+  .view-track { display: flex; width: 200%; transition: transform 0.35s ease; }
+  .view-track.show-apps { transform: translateX(-50%); }
+  .view { width: 50%; flex-shrink: 0; box-sizing: border-box; padding: 0 2px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 
   .remote {
     display: grid;
@@ -23,56 +35,100 @@
   button.pressed { background: #3d5afe !important; }
 
   #keylog { font-size: 0.8rem; opacity: 0.5; height: 1.2em; }
+
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+    gap: 14px;
+    width: 100%;
+  }
+  .app-tile {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: transparent; border: none; color: inherit; cursor: pointer;
+    padding: 4px;
+  }
+  .app-tile img {
+    width: 56px; height: 56px; border-radius: 14px; object-fit: cover;
+    background: #1c1f26; border: 1px solid #333;
+  }
+  .app-tile .app-icon-fallback {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: #1c1f26; border: 1px solid #333;
+    display: flex; align-items: center; justify-content: center; font-size: 1.6rem;
+  }
+  .app-tile span {
+    font-size: 0.72rem; text-align: center; opacity: 0.8;
+    max-width: 72px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .app-tile.launching { opacity: 0.5; pointer-events: none; }
+  .app-tile:active .app-icon-fallback, .app-tile:active img { outline: 2px solid #3d5afe; }
 </style>
 </head>
 <body>
   <div class="topbar">
     <a class="link-back" href="index.html">&larr; Changer de TV</a>
+    <div class="view-tabs">
+      <button id="tabRemote" class="active" type="button">🎮 Télécommande</button>
+      <button id="tabApps" type="button">📱 Apps</button>
+    </div>
     <span id="status" class="status-badge">…</span>
   </div>
 
-  <div class="remote">
-    <button class="up" data-btn="UP">▲</button>
-    <button class="left" data-btn="LEFT">◀</button>
-    <button class="center" data-btn="OK">OK</button>
-    <button class="right" data-btn="RIGHT">▶</button>
-    <button class="down" data-btn="DOWN">▼</button>
-  </div>
+  <div class="view-viewport">
+    <div class="view-track" id="viewTrack">
 
-  <div class="row">
-    <button data-btn="HOME">Accueil</button>
-    <button data-btn="BACK">Retour</button>
-    <button data-btn="MENU">Menu</button>
-  </div>
-  <div class="row">
-    <button data-btn="VOLUMEDOWN">Vol -</button>
-    <button data-btn="MUTE">Muet</button>
-    <button data-btn="VOLUMEUP">Vol +</button>
-    <button data-btn="CHANNELDOWN">Chaîne -</button>
-    <button data-btn="CHANNELUP">Chaîne +</button>
-  </div>
-  <div class="row">
-    <button data-btn="REWIND">⏪</button>
-    <button data-btn="PLAY">▶ Lecture</button>
-    <button data-btn="PAUSE">⏸ Pause</button>
-    <button data-btn="STOP">⏹ Stop</button>
-    <button data-btn="FASTFORWARD">⏩</button>
-  </div>
+      <section class="view" id="remoteView">
+        <div class="remote">
+          <button class="up" data-btn="UP">▲</button>
+          <button class="left" data-btn="LEFT">◀</button>
+          <button class="center" data-btn="OK">OK</button>
+          <button class="right" data-btn="RIGHT">▶</button>
+          <button class="down" data-btn="DOWN">▼</button>
+        </div>
 
-  <div class="card">
-    <div class="row">
-      <input id="notifyMsg" placeholder="Message à afficher sur la TV" />
-      <button id="notifyBtn">Envoyer</button>
+        <div class="row">
+          <button data-btn="HOME">Accueil</button>
+          <button data-btn="BACK">Retour</button>
+          <button data-btn="MENU">Menu</button>
+        </div>
+        <div class="row">
+          <button data-btn="VOLUMEDOWN">Vol -</button>
+          <button data-btn="MUTE">Muet</button>
+          <button data-btn="VOLUMEUP">Vol +</button>
+          <button data-btn="CHANNELDOWN">Chaîne -</button>
+          <button data-btn="CHANNELUP">Chaîne +</button>
+        </div>
+        <div class="row">
+          <button data-btn="REWIND">⏪</button>
+          <button data-btn="PLAY">▶ Lecture</button>
+          <button data-btn="PAUSE">⏸ Pause</button>
+          <button data-btn="STOP">⏹ Stop</button>
+          <button data-btn="FASTFORWARD">⏩</button>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <input id="notifyMsg" placeholder="Message à afficher sur la TV" />
+            <button id="notifyBtn">Envoyer</button>
+          </div>
+        </div>
+
+        <div id="keylog"></div>
+
+        <p class="hint">
+          Clavier du PC : <b>flèches</b> = navigation, <b>Entrée</b> = OK, <b>Échap / Retour arrière</b> = Retour,
+          <b>h</b> = Accueil, <b>m</b> = Muet, <b>+ / -</b> = Volume, <b>PageUp / PageDown</b> = Chaîne,
+          <b>Espace</b> = Lecture.
+        </p>
+      </section>
+
+      <section class="view" id="appsView">
+        <p id="appsStatus" class="hint">Chargement des applications…</p>
+        <div id="appsGrid" class="apps-grid"></div>
+      </section>
+
     </div>
   </div>
-
-  <div id="keylog"></div>
-
-  <p class="hint">
-    Clavier du PC : <b>flèches</b> = navigation, <b>Entrée</b> = OK, <b>Échap / Retour arrière</b> = Retour,
-    <b>h</b> = Accueil, <b>m</b> = Muet, <b>+ / -</b> = Volume, <b>PageUp / PageDown</b> = Chaîne,
-    <b>Espace</b> = Lecture.
-  </p>
 
   <script src="api.js"></script>
   <script src="remote.js"></script>
