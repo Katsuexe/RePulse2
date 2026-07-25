@@ -1,0 +1,37 @@
+# Build outputs
+bin/
+obj/
+Release/
+Debug/
+*.dll
+*.exe
+*.pdb
+*.cache
+
+# Publish / single-file / self-contained outputs
+*.deps.json
+*.runtimeconfig.json
+publish/
+PublishOutputs.*.txt
+*.Up2Date
+
+# Release packaging done by scripts/release.ps1
+releases/
+
+# Store file created at runtime - contains the TV's client-key (pairing secret)
+pywebostv_store.json
+
+# IDE / tooling
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Test results
+TestResults/
+*.trx
