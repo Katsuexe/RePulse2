@@ -2,55 +2,64 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>WebOS TV — Connexion</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>RePulse — Connexion</title>
 <link rel="stylesheet" href="style.css" />
+<script src="theme-boot.js"></script>
+<script src="loader.js"></script>
 </head>
 <body>
-  <main class="container">
-    <header class="hero">
-      <h1>WebOS TV</h1>
-      <small>Télécommande web pour ta TV LG</small>
-    </header>
+  <div class="app-shell">
+    <main class="app-main">
+      <header class="hero">
+        <span class="step-num">RePULSE</span>
+        <h1>Connexion à la TV</h1>
+        <small>Télécommande web pour ta TV LG webOS</small>
+      </header>
 
-    <section class="card">
-      <div class="card-head">
-        <div>
-          <span class="step-num">01 — RÉSEAU</span>
-          <h2 style="margin-top:4px;">Trouver la TV</h2>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <span class="step-num">01 — RÉSEAU</span>
+            <h2 style="margin-top:4px;">Trouver la TV</h2>
+          </div>
+          <button id="discoverBtn" type="button" class="ghost">Rechercher</button>
         </div>
-        <button id="discoverBtn" type="button" class="ghost">Rechercher</button>
-      </div>
-      <p id="discoverStatus" class="hint">Cherche automatiquement les TV LG allumées sur le même Wi-Fi.</p>
-      <div id="tvResults" class="row"></div>
-    </section>
+        <p id="discoverStatus" class="hint">Cherche automatiquement les TV LG allumées sur le même Wi-Fi.</p>
+        <div id="tvResults" class="row"></div>
+      </section>
 
-    <section class="card">
-      <div>
-        <span class="step-num">02 — APPAIRAGE</span>
-        <h2 style="margin-top:4px;">Se connecter</h2>
-      </div>
-      <div class="field">
-        <label for="host">Adresse IP</label>
-        <input id="host" list="tvList" placeholder="192.168.1.20" autocomplete="off" />
-        <datalist id="tvList"></datalist>
-      </div>
-      <label class="switch">
-        <input type="checkbox" id="secure" checked />
-        <span class="track"></span>
-        <span>Connexion sécurisée (wss)</span>
-      </label>
-      <button id="connectBtn" class="primary">Connecter</button>
-      <p id="connectStatus" class="hint"></p>
-    </section>
+      <section class="card">
+        <div>
+          <span class="step-num">02 — APPAIRAGE</span>
+          <h2 style="margin-top:4px;">Se connecter</h2>
+        </div>
+        <div class="field">
+          <label for="host">Adresse IP</label>
+          <input id="host" list="tvList" placeholder="192.168.1.20" autocomplete="off" />
+          <datalist id="tvList"></datalist>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="secure" checked />
+          <span class="track"></span>
+          <span>Connexion sécurisée (wss)</span>
+        </label>
+        <button id="connectBtn" class="primary">Connecter</button>
+        <p id="connectStatus" class="hint"></p>
+      </section>
 
-    <p class="hint">
-      Première connexion : une popup d'appairage apparaît sur la TV, valide-la avec la
-      télécommande physique. Les fois suivantes sont instantanées.
-    </p>
-  </main>
+      <p class="hint">
+        Première connexion : une popup d'appairage apparaît sur la TV, valide-la avec la
+        télécommande physique. Les fois suivantes sont instantanées.
+      </p>
+    </main>
+  </div>
 
   <script src="api.js"></script>
   <script src="connect.js"></script>
+  <script>
+    // Pas de shell.js sur l'écran de connexion : on masque le loader dès que la page est prête.
+    window.addEventListener('load', () => window.LovLoader && window.LovLoader.hide());
+  </script>
 </body>
 </html>

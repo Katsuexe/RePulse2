@@ -84,6 +84,7 @@ app.MapGet("/api/settings", (AppDatabase db) => Results.Ok(new
     mouseSensitivity = db.GetSettingDouble(AppDatabase.SettingMouseSensitivity, 1),
     scrollSensitivity = db.GetSettingDouble(AppDatabase.SettingScrollSensitivity, 0.5),
     scrollInvert = db.GetSettingBool(AppDatabase.SettingScrollInvert, false),
+    theme = db.GetTheme(),
     sensitivityMin = AppDatabase.SensitivityMin,
     sensitivityMax = AppDatabase.SensitivityMax,
     sensitivityStep = AppDatabase.SensitivityStep,
@@ -111,6 +112,16 @@ app.MapPost("/api/settings/scroll-invert", (AppDatabase db, ScrollInvertRequest 
 {
     db.SetSetting(AppDatabase.SettingScrollInvert, req.Value ? "1" : "0");
     return Results.Ok(new { value = req.Value });
+});
+
+
+app.MapPost("/api/settings/theme", (AppDatabase db, ThemeRequest req) =>
+{
+    // Le serveur re-normalise systématiquement (défense en profondeur) :
+    // toute valeur inconnue retombe sur "dark" plutôt que d'être stockée
+    // telle quelle et casser l'application du thème côté client.
+    var value = db.SetTheme(req.Value);
+    return Results.Ok(new { value });
 });
 
 app.MapGet("/api/discover", async () =>
@@ -410,3 +421,4 @@ record KeyBindingRequest(string Key, string Action);
 // cf. AppDatabase.ClampSensitivity).
 record SensitivityRequest(double Value);
 record ScrollInvertRequest(bool Value);
+record ThemeRequest(string Value);

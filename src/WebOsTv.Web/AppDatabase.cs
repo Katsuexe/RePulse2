@@ -48,6 +48,19 @@ namespace WebOsTv.Web
         // envoyé à la TV par rapport au sens physique de la molette/du geste.
         public const string SettingScrollInvert = "scroll_invert";
 
+        // Valeur attendue : "dark", "light" ou "auto". Défaut = "dark" (le mode
+        // sombre est appliqué par défaut au 1er lancement ; "auto" suit la
+        // préférence système via prefers-color-scheme côté navigateur).
+        public const string SettingTheme = "theme";
+        public static readonly string[] AllowedThemes = new[] { "dark", "light", "auto" };
+        public static string NormalizeTheme(string? value)
+        {
+            if (value == null) return "dark";
+            var v = value.Trim().ToLowerInvariant();
+            return Array.IndexOf(AllowedThemes, v) >= 0 ? v : "dark";
+        }
+
+
         // Bornes et pas communs aux deux sensibilités ci-dessus : utilisés à la
         // fois pour valider/arrondir côté serveur (défense en profondeur si la
         // valeur reçue du client a été modifiée/altérée) et renvoyés au client
@@ -225,6 +238,7 @@ namespace WebOsTv.Web
                     (SettingMouseSensitivity, "1"),
                     (SettingScrollSensitivity, "0.5"),
                     (SettingScrollInvert, "0"),
+                    (SettingTheme, "dark"),
                 };
                 foreach (var (key, value) in defaultSettings)
                 {
@@ -446,6 +460,18 @@ namespace WebOsTv.Web
                 cmd.Parameters.AddWithValue("$value", value);
                 cmd.ExecuteNonQuery();
             }
+        }
+
+
+        // Thème d'interface (sombre/clair/auto). Défaut "dark" côté serveur, aligné
+        // avec le seed ci-dessus et le script inline en tête de chaque page côté client.
+        public string GetTheme() => NormalizeTheme(GetSetting(SettingTheme, "dark"));
+
+        public string SetTheme(string value)
+        {
+            var normalized = NormalizeTheme(value);
+            SetSetting(SettingTheme, normalized);
+            return normalized;
         }
 
         // --- Dictionnaire des actions TV (cf. seed dans Initialize) : lu par la

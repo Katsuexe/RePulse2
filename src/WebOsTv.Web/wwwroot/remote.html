@@ -2,87 +2,102 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Télécommande — WebOS TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Télécommande — RePulse</title>
 <link rel="stylesheet" href="style.css" />
+<script src="theme-boot.js"></script>
+<script src="loader.js"></script>
 </head>
 <body>
-  <main class="container">
-    <div id="topbar" class="topbar"></div>
-    <h1 class="view-title">Télécommande</h1>
+  <div class="app-shell">
+    <header id="shell-topbar" class="app-topbar"></header>
+    <nav id="shell-tabbar" class="app-tabbar"></nav>
 
-    <section class="card">
-      <div class="remote-wrap">
-        <div class="remote">
-          <button class="up" data-btn="UP" aria-label="Haut">▲</button>
-          <button class="left" data-btn="LEFT" aria-label="Gauche">◀</button>
-          <button class="center" data-btn="OK">OK</button>
-          <button class="right" data-btn="RIGHT" aria-label="Droite">▶</button>
-          <button class="down" data-btn="DOWN" aria-label="Bas">▼</button>
-        </div>
-      </div>
-      <div class="row stretch">
-        <button data-btn="BACK" class="ghost">Retour</button>
-        <button data-btn="HOME">Accueil</button>
-        <button data-btn="MENU" class="ghost">Menu</button>
-      </div>
-    </section>
+    <main class="app-main">
+      <h1 class="view-title">Télécommande</h1>
 
-    <section class="card">
-      <div class="row" style="gap: 24px; align-items: stretch;">
-        <div class="pad-group">
-          <span class="pad-label">Volume</span>
-          <div class="row stretch">
-            <button data-btn="VOLUMEDOWN" aria-label="Volume moins">−</button>
-            <button data-btn="MUTE" class="ghost" aria-label="Muet">Muet</button>
-            <button data-btn="VOLUMEUP" aria-label="Volume plus">+</button>
+      <div class="remote-two-col">
+        <!-- Colonne 1 : bouton Accueil dédié + D-pad + Back/Menu -->
+        <section class="card">
+          <div class="home-hero">
+            <button class="home-btn" data-btn="HOME" aria-label="Accueil">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 11.5 12 4l9 7.5"/>
+                <path d="M5 10v10h14V10"/>
+              </svg>
+              Accueil
+            </button>
           </div>
-        </div>
-        <div class="pad-group">
-          <span class="pad-label">Chaîne</span>
-          <div class="row stretch">
-            <button data-btn="CHANNELDOWN" aria-label="Chaîne moins">−</button>
-            <button data-btn="CHANNELUP" aria-label="Chaîne plus">+</button>
+
+          <div class="remote-wrap">
+            <div class="remote">
+              <button class="up" data-btn="UP" aria-label="Haut">▲</button>
+              <button class="left" data-btn="LEFT" aria-label="Gauche">◀</button>
+              <button class="center" data-btn="OK">OK</button>
+              <button class="right" data-btn="RIGHT" aria-label="Droite">▶</button>
+              <button class="down" data-btn="DOWN" aria-label="Bas">▼</button>
+            </div>
           </div>
-        </div>
-      </div>
-    </section>
 
-    <section class="card">
-      <div class="card-head">
-        <h2 style="margin-top:4px;">Souris</h2>
-        <button id="mouseToggleBtn" type="button" class="ghost">🖱️ Activer la souris</button>
-      </div>
-      <p class="hint">
-        Sur PC : le bouton verrouille la souris et ses déplacements pilotent le pointeur de la TV
-        (clic gauche = OK). <kbd>Échap</kbd> ou <kbd>Ctrl+Maj+M</kbd> pour désactiver.
-        Sur mobile/tablette (pas de souris à verrouiller) : utilisez le pavé tactile ci-dessous
-        comme un trackpad — faites glisser le doigt pour déplacer le pointeur, tapez pour cliquer.
-      </p>
-      <div id="mouseSurface" class="mouse-surface" aria-label="Pavé tactile souris">
-        Glisser pour déplacer · Taper pour cliquer
-      </div>
-    </section>
+          <div class="row stretch">
+            <button data-btn="BACK" class="ghost">Retour</button>
+            <button data-btn="MENU" class="ghost">Menu</button>
+          </div>
 
-    <div id="keylog"></div>
+          <div class="row" style="gap: 24px; align-items: stretch;">
+            <div class="pad-group">
+              <span class="pad-label">Volume</span>
+              <div class="row stretch">
+                <button data-btn="VOLUMEDOWN" aria-label="Volume moins">−</button>
+                <button data-btn="MUTE" class="ghost" aria-label="Muet">Muet</button>
+                <button data-btn="VOLUMEUP" aria-label="Volume plus">+</button>
+              </div>
+            </div>
+            <div class="pad-group">
+              <span class="pad-label">Chaîne</span>
+              <div class="row stretch">
+                <button data-btn="CHANNELDOWN" aria-label="Chaîne moins">−</button>
+                <button data-btn="CHANNELUP" aria-label="Chaîne plus">+</button>
+              </div>
+            </div>
+          </div>
+        </section>
 
-    <details class="help">
-      <summary>Raccourcis clavier</summary>
-      <p>
-        <kbd>↑ ↓ ← →</kbd> navigation ·
-        <kbd>Entrée</kbd> OK ·
-        <kbd>Échap</kbd> Retour ·
-        <kbd>h</kbd> Accueil ·
-        <kbd>m</kbd> Muet ·
-        <kbd>+ / −</kbd> Volume ·
-        <kbd>PgUp / PgDn</kbd> Chaîne ·
-        <kbd>0-9</kbd> envoyés directement à la TV ·
-        lettres et <kbd>Espace</kbd> saisis comme texte si un champ est ouvert sur la TV ·
-        <kbd>Ctrl+V</kbd> colle le presse-papier dans ce champ ·
-        <kbd>Ctrl+Maj+M</kbd> active/désactive le contrôle souris.
-      </p>
-    </details>
-  </main>
+        <!-- Colonne 2 : Souris / pavé tactile -->
+        <section class="card">
+          <div class="card-head">
+            <h2 style="margin-top:4px;">Souris</h2>
+            <button id="mouseToggleBtn" type="button" class="ghost">🖱️ Activer la souris</button>
+          </div>
+          <p class="hint">
+            Sur PC : verrouille la souris ; ses déplacements pilotent le pointeur de la TV
+            (clic gauche = OK). Sur mobile / tablette : glisse sur le pavé pour bouger, tape pour cliquer.
+          </p>
+          <span class="hint-shortcut">Raccourci : <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Maj</kbd><span class="plus">+</span><kbd>M</kbd> · <kbd>Échap</kbd> pour arrêter</span>
+          <div id="mouseSurface" class="mouse-surface" aria-label="Pavé tactile souris">
+            <div id="scrollRailLeft" class="scroll-rail scroll-rail-left" aria-label="Défilement (glisser verticalement)"></div>
+            Glisser pour déplacer · Taper pour cliquer · Bords = défilement
+            <div id="scrollRailRight" class="scroll-rail scroll-rail-right" aria-label="Défilement (glisser verticalement)"></div>
+          </div>
+          <div id="keylog"></div>
+        </section>
+      </div>
+
+      <!-- Raccourcis clavier : carte dépliable, mieux mise en forme -->
+      <details class="card shortcuts" id="shortcutsCard">
+        <summary>
+          <div class="card-head" style="margin: 0;">
+            <div style="display:flex; align-items:center; gap:10px;">
+              <span class="toggle-icon">▸</span>
+              <h2 style="margin:0;">Raccourcis clavier</h2>
+            </div>
+            <a href="settings.html" class="hint" style="text-decoration:none;">Personnaliser →</a>
+          </div>
+        </summary>
+        <div id="shortcutsBody"></div>
+      </details>
+    </main>
+  </div>
 
   <script src="api.js"></script>
   <script src="shell.js"></script>

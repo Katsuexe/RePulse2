@@ -1,19 +1,46 @@
-// Vue Paramètres : réglages Souris (sensibilité/scroll/inversion) + CRUD des
-// mappings clavier -> bouton TV (section "Touches", ex-keybindings.js).
-// Les actions TV (ex-BUTTON_GROUPS) sont désormais chargées depuis la base
-// via /api/tv-actions, plus de dictionnaire en dur ici.
+// Vue Paramètres : Apparence (thème), Connexion (TV courante), Souris (sensibilité/scroll),
+// CRUD des mappings clavier -> bouton TV.
+
+// ============================================================================
+// APPARENCE (thème sombre / clair / auto)
+// ============================================================================
+const themeSegmented = document.getElementById('themeSegmented');
+
+function markActiveTheme(theme) {
+  if (!themeSegmented) return;
+  themeSegmented.querySelectorAll('button').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === theme);
+  });
+}
+
+async function applyTheme(theme, persist = true) {
+  document.documentElement.setAttribute('data-theme', theme);
+  localStorage.setItem('webostv:theme', theme);
+  markActiveTheme(theme);
+  if (persist) {
+    try { await apiPost('/api/settings/theme', { value: theme }); }
+    catch { /* non bloquant : la préférence locale reste appliquée */ }
+  }
+}
+
+themeSegmented?.querySelectorAll('button').forEach(btn => {
+  btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
+});
+
+// ============================================================================
+// CONNEXION (affichage TV courante)
+// ============================================================================
+const settingsHostEl = document.getElementById('settingsHost');
+function refreshHostDisplay() {
+  if (!settingsHostEl) return;
+  const s = window.__tvStatus;
+  settingsHostEl.textContent = (s && s.host) ? s.host : '—';
+}
+setInterval(refreshHostDisplay, 800);
 
 // ============================================================================
 // SOURIS
 // ============================================================================
-// Les <input type="range"> HTML "snappent" nativement à leur `step` : on se
-// contente de configurer min/max/step depuis les bornes serveur (source
-// unique de vérité, cf. AppDatabase.Sensitivity*), puis on affiche la valeur
-// arrondie à 1 décimale (ex: 1.87398908 -> "1.9"). L'écriture en base se fait
-// sur 'change' (relâchement du drag), pas sur 'input' (pendant le drag), pour
-// ne pas spammer l'API à chaque pixel glissé ; le serveur re-clamp de toute
-// façon (défense en profondeur, cf. AppDatabase.ClampSensitivity).
-
 const mouseSlider = document.getElementById('msMouseSlider');
 const mouseValueEl = document.getElementById('msMouseValue');
 const mouseMinusBtn = document.getElementById('msMouseMinus');
@@ -27,24 +54,11 @@ const scrollPlusBtn = document.getElementById('msScrollPlus');
 const scrollInvertEl = document.getElementById('msScrollInvert');
 const msHintEl = document.getElementById('msHint');
 
-// Pas et bornes par défaut, écrasés dès la réponse de /api/settings : évite
-// un slider "cassé" (min=max=0) si jamais l'appel initial échoue avant que
-// l'utilisateur touche quoi que ce soit.
-let sensitivityMin = 0.1;
-let sensitivityMax = 3.0;
-let sensitivityStep = 0.1;
+let sensitivityMin = 0.1, sensitivityMax = 3.0, sensitivityStep = 0.1;
+function configureSlider(s) { s.min = sensitivityMin; s.max = sensitivityMax; s.step = sensitivityStep; }
+function formatSensitivity(v) { return Number(v).toFixed(1); }
 
-function configureSlider(slider) {
-  slider.min = sensitivityMin;
-  slider.max = sensitivityMax;
-  slider.step = sensitivityStep;
-}
-
-function formatSensitivity(value) {
-  return Number(value).toFixed(1);
-}
-
-async function loadMouseSettings() {
+async function loadInitialSettings() {
   try {
     const settings = await apiGet('/api/settings');
     sensitivityMin = settings.sensitivityMin;
@@ -55,78 +69,57 @@ async function loadMouseSettings() {
 
     mouseSlider.value = settings.mouseSensitivity;
     mouseValueEl.textContent = formatSensitivity(settings.mouseSensitivity);
-
     scrollSlider.value = settings.scrollSensitivity;
     scrollValueEl.textContent = formatSensitivity(settings.scrollSensitivity);
-
     scrollInvertEl.checked = !!settings.scrollInvert;
+
+    if (settings.theme) {
+      localStorage.setItem('webostv:theme', settings.theme);
+      document.documentElement.setAttribute('data-theme', settings.theme);
+      markActiveTheme(settings.theme);
+    }
   } catch {
-    msHintEl.textContent = "Erreur de chargement des réglages souris.";
+    msHintEl.textContent = "Erreur de chargement des réglages.";
+    markActiveTheme(localStorage.getItem('webostv:theme') || 'dark');
   }
 }
 
 async function saveMouseSensitivity(value) {
   try {
     const res = await apiPost('/api/settings/mouse-sensitivity', { value });
-    // Le serveur renvoie la valeur re-clampée/arrondie : on réaligne
-    // l'affichage dessus au cas où elle diffère de ce que le slider montrait.
-    mouseSlider.value = res.value;
-    mouseValueEl.textContent = formatSensitivity(res.value);
-  } catch {
-    msHintEl.textContent = "Erreur lors de l'enregistrement (sensibilité souris).";
-  }
+    const body = await res.json();
+    mouseSlider.value = body.value;
+    mouseValueEl.textContent = formatSensitivity(body.value);
+  } catch { msHintEl.textContent = "Erreur (sensibilité souris)."; }
 }
-
 async function saveScrollSensitivity(value) {
   try {
     const res = await apiPost('/api/settings/scroll-sensitivity', { value });
-    scrollSlider.value = res.value;
-    scrollValueEl.textContent = formatSensitivity(res.value);
-  } catch {
-    msHintEl.textContent = "Erreur lors de l'enregistrement (sensibilité défilement).";
-  }
+    const body = await res.json();
+    scrollSlider.value = body.value;
+    scrollValueEl.textContent = formatSensitivity(body.value);
+  } catch { msHintEl.textContent = "Erreur (sensibilité défilement)."; }
 }
-
 async function saveScrollInvert(value) {
-  try {
-    await apiPost('/api/settings/scroll-invert', { value });
-  } catch {
-    msHintEl.textContent = "Erreur lors de l'enregistrement (inversion défilement).";
-  }
+  try { await apiPost('/api/settings/scroll-invert', { value }); }
+  catch { msHintEl.textContent = "Erreur (inversion défilement)."; }
 }
 
-// Affichage en direct pendant le drag (léger, pas d'appel réseau) ; l'écriture
-// en base n'a lieu qu'au relâchement (évènement 'change').
-mouseSlider.addEventListener('input', () => {
-  mouseValueEl.textContent = formatSensitivity(mouseSlider.value);
-});
+mouseSlider.addEventListener('input', () => { mouseValueEl.textContent = formatSensitivity(mouseSlider.value); });
 mouseSlider.addEventListener('change', () => saveMouseSensitivity(Number(mouseSlider.value)));
-
-scrollSlider.addEventListener('input', () => {
-  scrollValueEl.textContent = formatSensitivity(scrollSlider.value);
-});
+scrollSlider.addEventListener('input', () => { scrollValueEl.textContent = formatSensitivity(scrollSlider.value); });
 scrollSlider.addEventListener('change', () => saveScrollSensitivity(Number(scrollSlider.value)));
-
 scrollInvertEl.addEventListener('change', () => saveScrollInvert(scrollInvertEl.checked));
 
-function clampStep(value) {
-  return Math.min(sensitivityMax, Math.max(sensitivityMin, Math.round(value / sensitivityStep) * sensitivityStep));
-}
-
+function clampStep(v) { return Math.min(sensitivityMax, Math.max(sensitivityMin, Math.round(v / sensitivityStep) * sensitivityStep)); }
 mouseMinusBtn.addEventListener('click', () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) - sensitivityStep)));
 mousePlusBtn.addEventListener('click', () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) + sensitivityStep)));
 scrollMinusBtn.addEventListener('click', () => saveScrollSensitivity(clampStep(Number(scrollSlider.value) - sensitivityStep)));
 scrollPlusBtn.addEventListener('click', () => saveScrollSensitivity(clampStep(Number(scrollSlider.value) + sensitivityStep)));
 
-loadMouseSettings();
-
 // ============================================================================
-// TOUCHES (ex-keybindings.js)
+// TOUCHES (mapping clavier)
 // ============================================================================
-// CRUD des mappings clavier -> bouton TV. Utilise les endpoints déjà existants
-// /api/keybindings (GET/POST/DELETE). La liste des actions vient maintenant de
-// /api/tv-actions (table `tv_actions` en base, ex-BUTTON_GROUPS en dur ici).
-
 const keyEl = document.getElementById('kbKey');
 const actionEl = document.getElementById('kbAction');
 const customWrap = document.getElementById('kbCustomWrap');
@@ -141,24 +134,20 @@ const emptyEl = document.getElementById('kbEmpty');
 async function buildActionOptions() {
   actionEl.innerHTML = '';
   try {
-    const groups = await apiGet('/api/tv-actions'); // [{ group, actions: [...] }, ...]
+    const groups = await apiGet('/api/tv-actions');
     groups.forEach(({ group, actions }) => {
       const optgroup = document.createElement('optgroup');
       optgroup.label = group;
       actions.forEach(name => {
         const opt = document.createElement('option');
-        opt.value = name;
-        opt.textContent = name;
+        opt.value = name; opt.textContent = name;
         optgroup.appendChild(opt);
       });
       actionEl.appendChild(optgroup);
     });
-  } catch {
-    hintEl.textContent = "Erreur de chargement des actions TV.";
-  }
+  } catch { hintEl.textContent = "Erreur de chargement des actions TV."; }
   const custom = document.createElement('option');
-  custom.value = '__custom__';
-  custom.textContent = 'Personnalisé…';
+  custom.value = '__custom__'; custom.textContent = 'Personnalisé…';
   actionEl.appendChild(custom);
 }
 
@@ -166,21 +155,15 @@ actionEl.addEventListener('change', () => {
   customWrap.style.display = actionEl.value === '__custom__' ? 'flex' : 'none';
 });
 
-function keyLabel(key) {
-  return comboLabel(key);
-}
+function keyLabel(key) { return comboLabel(key); }
 
 let capturing = false;
 captureBtn.addEventListener('click', () => {
   if (capturing) return;
   capturing = true;
-  captureBtn.textContent = 'Appuie sur une touche (ou une combinaison)…';
+  captureBtn.textContent = 'Appuie sur une touche…';
   const onKey = (e) => {
     e.preventDefault();
-    // Une touche modificatrice pressée seule (Alt, Ctrl, Shift, Meta) n'est
-    // pas encore une combinaison exploitable : on attend la touche
-    // "de base" qui l'accompagne pour capturer l'ensemble d'un coup
-    // (ex: Alt+h), plutôt que de capturer juste "Alt".
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
     keyEl.value = comboFromEvent(e);
     capturing = false;
@@ -191,10 +174,8 @@ captureBtn.addEventListener('click', () => {
 });
 
 function resetForm() {
-  keyEl.value = '';
-  actionEl.selectedIndex = 0;
-  customWrap.style.display = 'none';
-  customEl.value = '';
+  keyEl.value = ''; actionEl.selectedIndex = 0;
+  customWrap.style.display = 'none'; customEl.value = '';
   hintEl.textContent = '';
 }
 resetBtn.addEventListener('click', resetForm);
@@ -202,15 +183,12 @@ resetBtn.addEventListener('click', resetForm);
 saveBtn.addEventListener('click', async () => {
   const key = keyEl.value;
   const action = actionEl.value === '__custom__' ? customEl.value.trim().toUpperCase() : actionEl.value;
-  if (!key) { hintEl.textContent = "Capture une touche avant d'enregistrer."; return; }
+  if (!key)    { hintEl.textContent = "Capture une touche avant d'enregistrer."; return; }
   if (!action) { hintEl.textContent = 'Choisis ou saisis une action.'; return; }
   try {
     await apiPost('/api/keybindings', { key, action });
-    resetForm();
-    await loadBindings();
-  } catch {
-    hintEl.textContent = "Erreur lors de l'enregistrement.";
-  }
+    resetForm(); await loadBindings();
+  } catch { hintEl.textContent = "Erreur lors de l'enregistrement."; }
 });
 
 async function deleteBinding(key) {
@@ -219,22 +197,14 @@ async function deleteBinding(key) {
     const res = await fetch(`/api/keybindings/${encodeURIComponent(key)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(await res.text());
     await loadBindings();
-  } catch {
-    setStatus('Erreur suppression', 'err');
-  }
+  } catch { setStatus('Erreur suppression', 'err'); }
 }
 
 function editBinding(key, action) {
   keyEl.value = key;
   const known = actionEl.querySelector(`option[value="${CSS.escape(action)}"]`);
-  if (known) {
-    actionEl.value = action;
-    customWrap.style.display = 'none';
-  } else {
-    actionEl.value = '__custom__';
-    customEl.value = action;
-    customWrap.style.display = 'flex';
-  }
+  if (known) { actionEl.value = action; customWrap.style.display = 'none'; }
+  else { actionEl.value = '__custom__'; customEl.value = action; customWrap.style.display = 'flex'; }
   hintEl.textContent = `Modification de "${keyLabel(key)}" — enregistre pour mettre à jour.`;
 }
 
@@ -246,37 +216,21 @@ async function loadBindings() {
     emptyEl.style.display = entries.length ? 'none' : 'block';
     entries.forEach(([key, action]) => {
       const tr = document.createElement('tr');
-
-      const tdKey = document.createElement('td');
-      tdKey.textContent = keyLabel(key);
-
-      const tdAction = document.createElement('td');
-      tdAction.textContent = action;
-
+      const tdKey = document.createElement('td'); tdKey.textContent = keyLabel(key);
+      const tdAction = document.createElement('td'); tdAction.textContent = action;
       const tdOps = document.createElement('td');
       const editB = document.createElement('button');
-      editB.textContent = 'Modifier';
-      editB.type = 'button';
-      editB.className = 'ghost';
+      editB.textContent = 'Modifier'; editB.type = 'button'; editB.className = 'ghost';
       editB.addEventListener('click', () => editBinding(key, action));
-
       const delB = document.createElement('button');
-      delB.textContent = 'Supprimer';
-      delB.type = 'button';
-      delB.className = 'ghost';
+      delB.textContent = 'Supprimer'; delB.type = 'button'; delB.className = 'ghost';
       delB.addEventListener('click', () => deleteBinding(key));
-
-      tdOps.appendChild(editB);
-      tdOps.appendChild(delB);
-
-      tr.appendChild(tdKey);
-      tr.appendChild(tdAction);
-      tr.appendChild(tdOps);
+      tdOps.appendChild(editB); tdOps.appendChild(delB);
+      tr.appendChild(tdKey); tr.appendChild(tdAction); tr.appendChild(tdOps);
       tableBody.appendChild(tr);
     });
-  } catch {
-    setStatus('Erreur de chargement', 'err');
-  }
+  } catch { setStatus('Erreur de chargement', 'err'); }
 }
 
-buildActionOptions().then(loadBindings);
+Promise.all([loadInitialSettings(), buildActionOptions().then(loadBindings)])
+  .finally(() => window.__viewReady && window.__viewReady());

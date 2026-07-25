@@ -2,59 +2,9 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Touches — WebOS TV</title>
-<link rel="stylesheet" href="style.css" />
+<title>Redirection…</title>
+<meta http-equiv="refresh" content="0; url=settings.html" />
+<script>window.location.replace('settings.html');</script>
 </head>
-<body>
-  <main class="container">
-    <div id="topbar" class="topbar"></div>
-
-    <h1 class="view-title">Touches</h1>
-    <p class="hint">
-      Associe une touche (ou une combinaison, ex : <kbd>Alt</kbd>+<kbd>H</kbd>) du clavier de ton PC à un bouton
-      de la télécommande TV. Les lettres seules sont réservées à la saisie de texte quand le clavier
-      virtuel est affiché sur la TV : pour un raccourci lettre, utilise <kbd>Alt</kbd>+lettre.
-    </p>
-
-    <div class="card">
-      <div class="row" style="justify-content: space-between; width: 100%; flex-wrap: nowrap;">
-        <div class="field" style="flex: 1;">
-          <label for="kbKey">Touche capturée</label>
-          <input id="kbKey" type="text" placeholder="Clique sur Capturer puis appuie sur une touche" readonly />
-        </div>
-        <button id="kbCapture" type="button">Capturer</button>
-      </div>
-
-      <div class="field">
-        <label for="kbAction">Action (bouton TV)</label>
-        <select id="kbAction"></select>
-      </div>
-
-      <div class="field" id="kbCustomWrap" style="display: none;">
-        <label for="kbCustom">Nom du bouton personnalisé</label>
-        <input id="kbCustom" type="text" placeholder="ex: GUIDE, NETFLIX…" />
-      </div>
-
-      <div class="row">
-        <button id="kbSave" class="primary" type="button">Enregistrer</button>
-        <button id="kbReset" class="ghost" type="button">Vider le formulaire</button>
-      </div>
-      <p id="kbFormHint" class="hint"></p>
-    </div>
-
-    <div class="card">
-      <h2>Mappings enregistrés</h2>
-      <table id="kbTable" class="kb-table">
-        <thead><tr><th>Touche</th><th>Action</th><th></th></tr></thead>
-        <tbody id="kbTableBody"></tbody>
-      </table>
-      <p id="kbEmpty" class="hint">Aucun mapping pour l'instant.</p>
-    </div>
-  </main>
-
-  <script src="api.js"></script>
-  <script src="shell.js"></script>
-  <script src="keybindings.js"></script>
-</body>
+<body></body>
 </html>

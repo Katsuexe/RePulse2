@@ -2,32 +2,37 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Applications — WebOS TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Applications — RePulse</title>
 <link rel="stylesheet" href="style.css" />
+<script src="theme-boot.js"></script>
+<script src="loader.js"></script>
 </head>
 <body>
-  <main class="container">
-    <div id="topbar" class="topbar"></div>
+  <div class="app-shell">
+    <header id="shell-topbar" class="app-topbar"></header>
+    <nav id="shell-tabbar" class="app-tabbar"></nav>
 
-    <div class="row" style="justify-content: space-between; width: 100%;">
-      <h1 class="view-title" style="width: auto;">Applications</h1>
-      <button id="reloadIconsBtn" type="button" class="ghost" title="Retélécharger les icônes depuis la TV">Recharger icônes</button>
-    </div>
+    <main class="app-main">
+      <div class="row" style="justify-content: space-between; width: 100%;">
+        <h1 class="view-title" style="width: auto;">Applications</h1>
+        <button id="reloadIconsBtn" type="button" class="ghost" title="Retélécharger les icônes depuis la TV">Recharger icônes</button>
+      </div>
 
-    <div class="field">
-      <input id="appsFilter" type="search" placeholder="Filtrer les applications…" autocomplete="off" />
-    </div>
+      <div class="field">
+        <input id="appsFilter" type="search" placeholder="Filtrer les applications…" autocomplete="off" />
+      </div>
 
-    <p id="appsStatus" class="hint">Chargement des applications…</p>
+      <p id="appsStatus" class="hint">Chargement des applications…</p>
 
-    <div id="appsGrid" class="apps-grid"></div>
+      <div id="appsGrid" class="apps-grid"></div>
 
-    <p class="hint">
-      Touche une tuile pour lancer l'application sur la TV. Tu es ensuite renvoyé sur la
-      télécommande pour la piloter.
-    </p>
-  </main>
+      <p class="hint">
+        Touche une tuile pour lancer l'application sur la TV. Tu es ensuite renvoyé sur la
+        télécommande pour la piloter.
+      </p>
+    </main>
+  </div>
 
   <script src="api.js"></script>
   <script src="shell.js"></script>

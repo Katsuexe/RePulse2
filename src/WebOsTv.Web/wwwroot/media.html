@@ -2,39 +2,46 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Média — WebOS TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Média — RePulse</title>
 <link rel="stylesheet" href="style.css" />
+<script src="theme-boot.js"></script>
+<script src="loader.js"></script>
 </head>
 <body>
-  <main class="container">
-    <div id="topbar" class="topbar"></div>
-    <h1 class="view-title">Média</h1>
+  <div class="app-shell">
+    <header id="shell-topbar" class="app-topbar"></header>
+    <nav id="shell-tabbar" class="app-tabbar"></nav>
 
-    <section class="card">
-      <h2>Lecture</h2>
-      <div class="media-controls">
-        <button data-btn="REWIND" aria-label="Recul rapide">⏪</button>
-        <button data-btn="PAUSE" aria-label="Pause">⏸</button>
-        <button data-btn="PLAY" class="primary" aria-label="Lecture">▶</button>
-        <button data-btn="STOP" aria-label="Stop">⏹</button>
-        <button data-btn="FASTFORWARD" aria-label="Avance rapide">⏩</button>
-      </div>
-    </section>
+    <main class="app-main">
+      <h1 class="view-title">Média</h1>
 
-    <section class="card">
-      <h2>Notification à l'écran</h2>
-      <div class="field">
-        <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV"></textarea>
-        <div class="char-count"><span id="notifyCount">0</span> / 200</div>
-      </div>
-      <button id="notifyBtn" class="primary">Envoyer</button>
-      <p class="hint">Le texte apparaît en surimpression sur la TV pendant quelques secondes.</p>
-    </section>
-  </main>
+      <section class="card">
+        <h2>Lecture</h2>
+        <div class="media-controls">
+          <button data-btn="REWIND" aria-label="Recul rapide">⏪</button>
+          <button data-btn="PAUSE" aria-label="Pause">⏸</button>
+          <button data-btn="PLAY" class="primary" aria-label="Lecture">▶</button>
+          <button data-btn="STOP" aria-label="Stop">⏹</button>
+          <button data-btn="FASTFORWARD" aria-label="Avance rapide">⏩</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Notification à l'écran</h2>
+        <div class="field">
+          <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV"></textarea>
+          <div class="char-count"><span id="notifyCount">0</span> / 200</div>
+        </div>
+        <button id="notifyBtn" class="primary">Envoyer</button>
+        <p class="hint">Le texte apparaît en surimpression sur la TV pendant quelques secondes.</p>
+      </section>
+    </main>
+  </div>
 
   <script src="api.js"></script>
   <script src="shell.js"></script>
   <script src="media.js"></script>
+  <script>window.__viewReady && window.__viewReady();</script>
 </body>
 </html>
