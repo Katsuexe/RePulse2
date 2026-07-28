@@ -103,11 +103,16 @@ namespace WebOsTv.Web
         {
             if (_input != null)
             {
-                try { await _input.DisconnectInputAsync(); } catch { }
+                // Les erreurs de déconnexion sont ignorées intentionnellement : la
+                // session peut déjà être morte (TV éteinte, perte réseau). On nettoie
+                // les références ci-dessous dans tous les cas.
+                try { await _input.DisconnectInputAsync(); }
+                catch (Exception) { /* voir commentaire ci-dessus */ }
             }
             if (_client != null)
             {
-                try { await _client.CloseAsync(); } catch { }
+                try { await _client.CloseAsync(); }
+                catch (Exception) { /* voir commentaire ci-dessus */ }
                 _client.Dispose();
             }
             _client = null;
@@ -145,10 +150,12 @@ namespace WebOsTv.Web
             }
         }
 
-        private InputControl RequireInput() => _input ?? throw new InvalidOperationException("Non connecté à une TV.");
-        private MediaControl RequireMedia() => _media ?? throw new InvalidOperationException("Non connecté à une TV.");
-        private SystemControl RequireSystem() => _system ?? throw new InvalidOperationException("Non connecté à une TV.");
-        private ApplicationControl RequireApps() => _apps ?? throw new InvalidOperationException("Non connecté à une TV.");
+        private const string NotConnectedMessage = "Non connecté à une TV.";
+
+        private InputControl RequireInput() => _input ?? throw new InvalidOperationException(NotConnectedMessage);
+        private MediaControl RequireMedia() => _media ?? throw new InvalidOperationException(NotConnectedMessage);
+        private SystemControl RequireSystem() => _system ?? throw new InvalidOperationException(NotConnectedMessage);
+        private ApplicationControl RequireApps() => _apps ?? throw new InvalidOperationException(NotConnectedMessage);
 
         public Task SendButtonAsync(string name)
         {

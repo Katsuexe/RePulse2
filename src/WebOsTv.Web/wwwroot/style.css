@@ -108,10 +108,10 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 html { overflow-x: hidden; }
-body { overflow-x: hidden; }
 img, svg { max-width: 100%; }
 
 body {
+  overflow-x: hidden;
   font-family: ui-sans-serif, system-ui, -apple-system, "Inter", "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -274,6 +274,7 @@ button.pressed, button.pressed:hover {
 .app-tabbar a {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 4px;
+  position: relative;
   text-decoration: none;
   color: var(--text-muted);
   font-size: 0.74rem; font-weight: 500; letter-spacing: 0.02em;
@@ -288,7 +289,6 @@ button.pressed, button.pressed:hover {
   animation: tab-in 200ms ease-out;
 }
 @keyframes tab-in { from { transform: scaleX(0.4); opacity: 0 } to { transform: scaleX(1); opacity: 1 } }
-.app-tabbar a { position: relative; }
 
 /* Ces deux blocs n'ont de sens que dans la sidebar desktop : masqués par
    défaut (tactile), ils sont réaffichés dès qu'un pointeur fin (souris/
