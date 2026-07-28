@@ -58,7 +58,7 @@ namespace WebOsTv.Web
         // Pris en compte au prochain redémarrage (Kestrel ne peut pas changer de
         // port à chaud). Peut aussi être surchargé au démarrage par l'arg --port.
         public const string SettingHttpPort = "http_port";
-        public const int DefaultHttpPort = 80;
+        public const int DefaultHttpPort = 8080;
         public const int HttpPortMin = 1;
         public const int HttpPortMax = 65535;
         public static string NormalizeTheme(string? value)
