@@ -3,9 +3,9 @@
 // pilotage du loader plein écran, synchronisation du thème avec la base.
 
 const NAV_ITEMS = [
-  { href: 'remote.html',   label: 'Télécommande', icon: iconRemote() },
-  { href: 'apps.html',     label: 'Applications', icon: iconApps() },
-  { href: 'settings.html', label: 'Paramètres',   icon: iconSettings() },
+  { href: '#remote',   label: 'Télécommande', icon: iconRemote() },
+  { href: '#apps',     label: 'Applications', icon: iconApps() },
+  { href: '#settings', label: 'Paramètres',   icon: iconSettings() },
 ];
 
 function iconRemote() {
@@ -22,14 +22,33 @@ function iconMenu() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 }
 
-function currentPage() {
-  return window.location.pathname.split('/').pop() || 'remote.html';
+function currentView() {
+  const hash = window.location.hash || '#remote';
+  return hash;
 }
 
+function switchView(hash) {
+  const viewId = 'view-' + (hash === '#remote' ? 'remote.html' : hash === '#apps' ? 'apps.html' : 'settings.html');
+  
+  // Basculer l'affichage des mains
+  document.querySelectorAll('main.app-main').forEach(main => {
+    main.hidden = (main.id !== viewId);
+  });
+  
+  // Mettre à jour les liens actifs
+  document.querySelectorAll('#shell-tabbar a').forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === hash);
+  });
+}
+
+// Écouter les changements de hash (bouton retour du navigateur)
+window.addEventListener('hashchange', () => {
+  switchView(currentView());
+});
+
 function renderTopbar() {
-  const page = currentPage();
-  // Topbar mobile (masquée en desktop large par CSS, réaffichée en PC étroit
-  // avec le bouton menu pour ouvrir la sidebar en panneau).
+  const page = currentView();
+  // Topbar mobile
   const top = document.getElementById('shell-topbar');
   if (top) {
     top.innerHTML = '';
@@ -52,24 +71,26 @@ function renderTopbar() {
     top.appendChild(brand);
     top.appendChild(status);
   }
-  // Tabbar (mobile) / Sidebar (desktop) / panneau (PC étroit)
+  // Tabbar / Sidebar
   const bar = document.getElementById('shell-tabbar');
   if (bar) {
     bar.innerHTML = '';
-    // En-tête de sidebar (masqué en mobile par CSS)
     const brandDesk = document.createElement('div');
     brandDesk.className = 'brand-desktop';
     brandDesk.innerHTML = 'RePulse<small>Télécommande TV LG</small>';
     bar.appendChild(brandDesk);
+    
     NAV_ITEMS.forEach(item => {
       const a = document.createElement('a');
       a.href = item.href;
       a.innerHTML = item.icon + '<span>' + item.label + '</span>';
       if (item.href === page) a.classList.add('active');
-      a.addEventListener('click', () => setNavOpen(false));
+      a.addEventListener('click', () => {
+        setNavOpen(false);
+      });
       bar.appendChild(a);
     });
-    // Statut (visible en bas de sidebar sur desktop, masqué en mobile où c'est la topbar qui gère)
+    
     const status2 = document.createElement('div');
     status2.className = 'sidebar-status';
     status2.innerHTML = '<span id="status-desktop" class="status-badge">Connexion…</span>';
@@ -163,6 +184,7 @@ window.__viewReady = function () {
 setTimeout(() => { viewReady = true; maybeHideLoader(); }, 1200);
 
 renderTopbar();
+switchView(currentView());
 syncThemeFromServer();
 guardConnection().finally(() => { guardDone = true; maybeHideLoader(); });
 setInterval(guardConnection, 8000);

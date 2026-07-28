@@ -23,6 +23,21 @@
   --transition-med: 220ms cubic-bezier(0.4, 0, 0.2, 1);
   --sidebar-width: 240px;
   --tabbar-height: 64px;
+
+  /* Tailles fluides : ces contrôles s'adaptent en continu à la largeur ET à
+     la hauteur réelles (vw/vh) plutôt que de sauter entre valeurs fixes à
+     quelques seuils — ça couvre aussi bien un pli fermé (~280px) qu'un
+     téléphone en paysage bas (~350px de haut) ou un écran 4K, sans qu'il
+     faille une règle par taille "connue". */
+  --view-title-fs: clamp(1rem, 0.75rem + 1.4vw, 1.5rem);
+  --home-btn-h: clamp(36px, min(9vh, 13vw), 56px);
+  --remote-btn: clamp(44px, min(17vh, 20vw), 84px);
+  --remote-btn-ls: var(--remote-btn); /* surchargé en paysage mobile */
+  --quick-btn-h: clamp(40px, min(9vh, 16vw), 64px);
+  --pill-w-touch: clamp(64px, 20vw, 100px);
+  --pill-w-desktop: clamp(140px, 11vw, 180px);
+  --pill-btn-h: clamp(46px, min(10vh, 18vw), 84px);
+  --tile-icon: clamp(48px, min(18vh, 17vw), 84px);
 }
 
 /* Thème sombre — défaut (appliqué au 1er rendu par le snippet inline en <head>) */
@@ -92,6 +107,9 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+html { overflow-x: hidden; }
+body { overflow-x: hidden; }
+img, svg { max-width: 100%; }
 
 body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Inter", "Segoe UI", sans-serif;
@@ -237,6 +255,7 @@ button.pressed, button.pressed:hover {
   margin: 0 auto;
   animation: view-in 260ms ease-out both;
 }
+.app-main[hidden] { display: none !important; }
 @keyframes view-in {
   from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -455,10 +474,9 @@ button.pressed, button.pressed:hover {
 /* Titre de vue */
 .view-title {
   width: 100%;
-  font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em;
+  font-size: var(--view-title-fs); font-weight: 600; letter-spacing: -0.01em;
   color: var(--text);
 }
-@media (pointer: fine) and (hover: hover) { .view-title { font-size: 1.5rem; } }
 
 /* ---------- Connexion (index) ----------------------------------------- */
 
@@ -484,18 +502,21 @@ button.pressed, button.pressed:hover {
   gap: 12px; padding-bottom: 4px;
 }
 .home-btn {
-  flex: 1;
-  height: 56px;
-  font-size: 1rem;
-  font-weight: 600;
-  border-radius: var(--r-lg);
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 50%;
   background: var(--accent-strong);
   border-color: var(--accent-strong);
   color: var(--accent-ink);
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-strong) 40%, transparent);
 }
-.home-btn:hover { background: var(--accent); border-color: var(--accent); }
-.home-btn svg { width: 22px; height: 22px; }
+.home-btn:hover { background: var(--accent); border-color: var(--accent); transform: scale(1.05); }
+.home-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
 
 /* D-pad façon vraie télécommande : touches carrées-arrondies bien séparées
    (pas un cercle plein tangent) pour que chaque touche soit reconnaissable
@@ -503,12 +524,12 @@ button.pressed, button.pressed:hover {
 .remote-wrap { display: flex; justify-content: center; padding: 8px 0; }
 .remote {
   display: grid;
-  grid-template-columns: repeat(3, 76px);
-  grid-template-rows: repeat(3, 76px);
-  gap: 14px;
+  grid-template-columns: repeat(3, var(--remote-btn));
+  grid-template-rows: repeat(3, var(--remote-btn));
+  gap: clamp(8px, 2.5vw, 16px);
 }
 .remote button {
-  width: 76px; height: 76px;
+  width: var(--remote-btn); height: var(--remote-btn);
   min-width: 0; padding: 0;
   display: flex; align-items: center; justify-content: center;
   border-radius: var(--r-xl);
@@ -516,7 +537,7 @@ button.pressed, button.pressed:hover {
   border-color: transparent;
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
-.remote button svg { width: 30px; height: 30px; }
+.remote button svg { width: 40%; height: 40%; }
 .remote button:hover { background: var(--surface-3); }
 .remote button:active { transform: scale(0.94); background: var(--border-strong); }
 .remote .center {
@@ -534,47 +555,42 @@ button.pressed, button.pressed:hover {
 .remote .left  { grid-column: 1; grid-row: 2; }
 .remote .right { grid-column: 3; grid-row: 2; }
 
-@media (pointer: fine) and (hover: hover) {
-  .remote { grid-template-columns: repeat(3, 84px); grid-template-rows: repeat(3, 84px); gap: 16px; }
-  .remote button { width: 84px; height: 84px; }
-  .remote button svg { width: 32px; height: 32px; }
-}
-
-/* Actions rapides (Retour / Paramètres) : toujours visibles hors de la carte
-   Pilotage. Une seule barre cohérente (icône + libellé), même construction
-   sur mobile et PC, avec des tailles généreuses — seul le confort au survol
-   change avec le type de pointeur. */
-.quick-actions { display: flex; gap: 12px; margin-bottom: 4px; }
-.quick-btn {
+/* Actions rapides (Retour / Paramètres) repensées pour occuper moins de la moitié
+   de leur div et être plus larges. */
+.quick-actions {
   display: flex;
-  flex: 1;
-  align-items: center;
+  flex-direction: column;
   justify-content: center;
-  gap: 12px;
-  height: 64px;
-  padding: 0 20px;
+  flex: 1;
+  gap: 16px;
+  width: 100%;
+}
+.quick-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  flex: 1;
+  max-height: 45%;
+  width: 100%;
+  padding: 8px;
   border-radius: var(--r-lg);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
-  text-decoration: none;
 }
 .quick-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
 .quick-btn .quick-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: clamp(32px, 8vh, 48px);
+  height: clamp(32px, 8vh, 48px);
   border-radius: 50%;
   background: var(--surface-2);
+  margin-bottom: 8px;
 }
-.quick-btn .quick-icon svg { width: 22px; height: 22px; }
-.quick-btn .quick-label { font-size: 1.05rem; font-weight: 600; }
+.quick-btn .quick-icon svg { width: 50%; height: 50%; }
+.quick-label { font-size: 0.85rem; font-weight: 600; }
 
 @media (pointer: fine) and (hover: hover) {
-  .quick-btn { height: 56px; }
   .quick-btn:hover .quick-icon { background: var(--accent); color: var(--accent-ink); }
 }
 
@@ -582,14 +598,16 @@ button.pressed, button.pressed:hover {
    Une seule rangée, toujours centrée et compacte (≈230px de large) : elle
    tient sur n'importe quelle largeur de mobile sans jamais avoir besoin de
    s'empiler, et reste facilement atteignable au pouce d'une seule main. */
-.volch-row { display: flex; align-items: center; justify-content: center; gap: 28px; padding: 4px 0; }
-.volch-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.volch-row { display: flex; align-items: stretch; justify-content: space-evenly; gap: clamp(12px, 6vw, 28px); padding: 4px 0; width: 100%; }
+.volch-col { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: 1; }
 .pad-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); text-align: center; font-weight: 600; }
 
 .volch-pill {
   display: flex;
   flex-direction: column;
-  width: 84px;
+  width: 100%;
+  max-width: 110px;
+  flex: 1;
   border-radius: 999px;
   overflow: hidden;
   border: 1px solid var(--border);
@@ -599,7 +617,7 @@ button.pressed, button.pressed:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 72px;
+  flex: 1;
   width: 100%;
   min-width: 0;
   padding: 0;
@@ -615,20 +633,21 @@ button.pressed, button.pressed:hover {
 
 .volch-mute {
   flex-shrink: 0;
-  width: 72px;
-  height: 72px;
+  width: var(--pill-btn-h);
+  height: var(--pill-btn-h);
   padding: 0;
   border-radius: 50%;
   align-self: center;
 }
-.volch-mute svg { width: 28px; height: 28px; }
+.volch-mute svg { width: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); height: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); }
 .volch-mute.pressed svg { color: var(--accent-ink); }
 
 /* En PC, les pilules Volume/Chaîne ont largement la place de s'étaler :
+/* En PC, les pilules Volume/Chaîne ont largement la place d's'étaler :
    on remplace le simple +/− par un libellé complet pour occuper l'espace
    plutôt que de laisser un vide entre les deux touches. */
 @media (pointer: fine) and (hover: hover) {
-  .volch-pill { width: 168px; border-radius: var(--r-xl); }
+  .volch-pill { width: var(--pill-w-desktop); border-radius: var(--r-xl); }
   .volch-pill button { gap: 10px; font-size: 1.3rem; font-weight: 600; }
   .volch-sym { font-size: 1.6rem; line-height: 1; }
   .volch-name { display: inline; font-size: 0.95rem; }
@@ -636,19 +655,68 @@ button.pressed, button.pressed:hover {
 
 /* Colonne principale (pilotage + retour/paramètres) et colonne latérale
    (volume/chaîne) : empilées par défaut. */
-.remote-columns { display: flex; flex-direction: column; gap: 20px; }
-.remote-col-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.volch-card { display: flex; }
-.volch-card .volch-row { flex: 1; }
+.remote-columns { display: flex; flex-direction: column; gap: 20px; flex: 1; min-height: 0; }
+.remote-col-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; flex: 1; justify-content: center; }
+
+.bottom-controls {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 20px;
+  flex: 1;
+  min-height: 0;
+}
+
+.volch-card { display: flex; flex: 1; align-items: stretch; }
+.volch-card .volch-row { flex: 1; display: flex; align-items: stretch; }
+
+/* Quick section dans bottom-controls */
+.bottom-controls .quick-section {
+  flex: 0 0 clamp(90px, 25vw, 140px);
+}
+
 
 /* Si la fenêtre PC est assez large, la colonne volume/chaîne passe à côté du
    bloc pilotage/retour/paramètres au lieu de rester tassée dessous. */
 @media (pointer: fine) and (hover: hover) and (min-width: 1280px) {
-  .remote-columns { flex-direction: row; align-items: stretch; }
-  .remote-col-main { flex: 1 1 0; }
-  .volch-card { flex: 0 0 260px; align-items: center; justify-content: center; }
+  .remote-columns {
+    display: grid;
+    grid-template-columns: 1fr clamp(200px, 25vw, 320px);
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "pilotage volch"
+      "quick    volch";
+    gap: 20px;
+    align-items: stretch;
+  }
+  .remote-col-main { display: contents; }
+  .bottom-controls { display: contents; }
+  
+  .remote-col-main .card:first-of-type { grid-area: pilotage; }
+  
+  .quick-section { 
+    grid-area: quick; 
+    flex-direction: row;
+    padding: 16px;
+  }
+  .quick-actions { 
+    flex-direction: row;
+    justify-content: center;
+    gap: 20px;
+    height: auto;
+  }
+  .quick-btn {
+    flex-direction: row;
+    height: 80px;
+    max-height: none;
+    padding: 12px 24px;
+  }
+  .quick-btn .quick-icon { margin-bottom: 0; margin-right: 12px; width: 32px; height: 32px; }
+
+  .volch-card { grid-area: volch; display: flex; align-items: center; justify-content: center; }
   .volch-card .volch-row { flex-direction: column; gap: 24px; }
-  .volch-card .volch-pill { width: 180px; }
+  
+  .shortcuts { grid-area: shortcuts; }
 }
 
 /* ---------- Tablettes tactiles (même logique que le PC, seuils adaptés) --
@@ -658,84 +726,266 @@ button.pressed, button.pressed:hover {
    dépendre d'un survol qui n'existe pas au doigt. */
 @media (pointer: coarse) and (min-width: 700px) {
   .app-main { max-width: 900px; }
-  .volch-pill { width: 168px; border-radius: var(--r-xl); }
+  .volch-pill { width: var(--pill-w-desktop); border-radius: var(--r-xl); }
   .volch-pill button { gap: 10px; font-size: 1.3rem; font-weight: 600; }
   .volch-sym { font-size: 1.6rem; line-height: 1; }
   .volch-name { display: inline; font-size: 0.95rem; }
 }
 @media (pointer: coarse) and (min-width: 640px) {
-  .remote-columns { flex-direction: row; align-items: stretch; }
-  .remote-col-main { flex: 1 1 0; }
-  .volch-card { flex: 0 0 230px; align-items: center; justify-content: center; }
+  .remote-columns {
+    display: grid;
+    grid-template-columns: 1fr clamp(120px, 25vw, 230px);
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "pilotage volch"
+      "quick    volch";
+    gap: 20px;
+    align-items: stretch;
+  }
+  .remote-col-main { display: contents; }
+  .bottom-controls { display: contents; }
+  
+  .remote-col-main .card:first-of-type { grid-area: pilotage; }
+  
+  .quick-section { 
+    grid-area: quick; 
+    flex-direction: row; 
+    padding: 12px;
+  }
+  .quick-actions { 
+    flex-direction: row; 
+    gap: 16px;
+    height: auto;
+  }
+  .quick-btn {
+    flex-direction: row;
+    height: 60px;
+    max-height: none;
+    padding: 8px 16px;
+  }
+  .quick-btn .quick-icon { margin-bottom: 0; margin-right: 12px; }
+
+  .volch-card { 
+    grid-area: volch; 
+    display: flex;
+    align-items: center; 
+    justify-content: center; 
+  }
   .volch-card .volch-row { flex-direction: column; gap: 20px; }
-  .volch-card .volch-pill { width: 160px; }
 }
 
 /* ---------- Téléphones en paysage (tactile, peu de hauteur) --------------
-   La tabbar du bas mange trop de hauteur déjà rare en paysage : elle
-   devient un rail latéral étroit (icônes seules), et la topbar mobile
-   s'efface pour rendre le peu de hauteur disponible au contenu. */
+   Réorganisation en 3 zones côte à côte :
+     1. Colonne D-pad (compacte, hauteur contrainte par la vh réelle)
+     2. Colonne centrale : Accueil + Paramètres/Retour
+     3. Colonne Volume/Chaîne
+   La tabbar du bas monte en sidebar latérale (icônes seules, 56px). */
 @media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  /* D-pad encore plus gros */
+  :root { --remote-btn-ls: clamp(50px, 22vh, 86px); }
+
+  /* ── Shell global ─────────────────────────────────────────────────────── */
   .app-shell { flex-direction: row; padding-bottom: 0; min-height: 0; height: 100dvh; }
   .app-topbar { display: none; }
+
   .app-tabbar {
     position: fixed; top: 0; left: 0; right: auto; bottom: auto;
-    width: 64px;
+    width: 56px;
     height: 100dvh;
     display: flex; flex-direction: column;
     align-items: stretch;
-    padding: 8px 6px;
-    gap: 4px;
+    padding: 6px 4px;
+    gap: 2px;
     border-top: none;
     border-right: 1px solid var(--border);
+    background: var(--surface);
+    z-index: 100;
   }
-  .app-tabbar a { flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 0.58rem; border-radius: var(--r-md); }
-  .app-tabbar a svg { width: 18px; height: 18px; }
+  .app-tabbar a {
+    flex-direction: column; gap: 2px;
+    padding: 5px 2px; font-size: 0.55rem;
+    border-radius: var(--r-md);
+  }
+  .app-tabbar a svg { width: 16px; height: 16px; }
   .app-tabbar a.active { background: var(--surface-2); }
   .app-tabbar a.active::after { display: none; }
 
-  /* Le contenu défile en dernier recours seulement (petit modèle inhabituel) :
-     tout est d'abord resserré pour tenir dans la hauteur d'un téléphone en
-     paysage sans scroll. */
+  /* ── Zone principale ──────────────────────────────────────────────────── */
   .app-main {
-    margin-left: 64px;
+    margin-left: 56px;
     height: 100dvh;
-    overflow-y: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    padding: 4px 8px;
+    gap: 4px;
+    max-width: none;
+    width: calc(100% - 56px);
+    box-sizing: border-box;
+  }
+
+  .view-title { display: none; }
+
+  /* ── remote-columns = Container des 3 cartes (Mode Grid) ────────────── */
+  .remote-columns {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: 1fr clamp(100px, 18vw, 150px);
+    grid-template-rows: 1fr auto;
+    grid-template-areas:
+      "pilotage volch"
+      "quick    volch";
+    gap: 8px;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  /* Utiliser display: contents pour que les enfants participent au grid parent */
+  .remote-col-main {
+    display: contents;
+  }
+  .bottom-controls {
+    display: contents;
+  }
+
+  /* ── 1. Carte Quick (Paramètres / Retour) -> EN DESSOUS DU PILOTAGE ─── */
+  .quick-section {
+    grid-area: quick;
+    padding: 8px;
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+  }
+  .quick-actions {
+    flex: 1;
+    display: flex;
+    flex-direction: row; /* En large (côte-à-côte) */
+    justify-content: center;
+    align-items: stretch;
+    gap: 12px;
+    margin: 0;
+  }
+  .quick-btn {
+    flex: 1 1 0;
+    height: 48px;
+    max-height: none;
+    width: auto;
+    display: flex;
+    flex-direction: row; /* Icône et texte côte-à-côte */
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: var(--r-md);
+  }
+  .quick-btn .quick-icon {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 0;
+  }
+  .quick-label { font-size: 0.85rem; font-weight: 700; }
+
+  /* ── 2. Carte Volume / Chaîne -> À DROITE ──────────────────────────── */
+  .volch-card {
+    grid-area: volch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding: 6px;
+  }
+  .volch-card .volch-row {
+    flex-direction: column;
+    gap: clamp(12px, 3vh, 20px);
+    padding: 0;
+    width: 100%;
+  }
+  .volch-col { gap: 6px; align-items: center; width: 100%; }
+  .pad-label { font-size: 0.65rem; margin-bottom: -2px; font-weight: 700; }
+
+  /* Cacher le texte Volume/Chaîne pour ne pas casser la pilule */
+  .volch-name { display: none !important; }
+
+  /* Pilules plus grosses pour les doigts */
+  .volch-pill {
+    width: clamp(56px, 12vw, 76px);
+    border-radius: 999px;
+  }
+  .volch-pill button {
+    height: clamp(40px, 14vh, 60px);
+    font-size: 1.6rem;
+  }
+  .volch-mute {
+    width:  clamp(40px, 14vh, 52px);
+    height: clamp(40px, 14vh, 52px);
+  }
+  .volch-mute svg {
+    width:  clamp(18px, 5vh, 24px);
+    height: clamp(18px, 5vh, 24px);
+  }
+
+  /* ── 3. Carte Pilotage -> À GAUCHE (Moitié Supérieure) ──────────────── */
+  .remote-col-main .card:first-of-type {
+    grid-area: pilotage;
+    position: relative; /* Pour positionner Accueil en haut à droite */
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
     padding: 8px 12px;
     gap: 8px;
   }
-  .view-title { font-size: 1rem; margin: 0; }
 
-  /* Tout resserré : cartes, D-pad, actions rapides et volume/chaîne réduits
-     pour que l'ensemble tienne sans défiler sur un écran de ~350-430px de haut. */
-  .card { padding: 10px 14px; gap: 8px; }
-  .card-head { gap: 8px; }
-  .segmented button { padding: 6px 10px; font-size: 0.78rem; }
-  .home-hero { padding-bottom: 0; }
-  .home-btn { height: 36px; font-size: 0.85rem; }
-  .home-btn svg { width: 18px; height: 18px; }
-  .remote-wrap { padding: 4px 0; }
-  .remote { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); gap: 6px; }
-  .remote button { width: 46px; height: 46px; }
-  .remote button svg { width: 18px; height: 18px; }
-  .remote .center { font-size: 0.75rem; }
-  .remote-mode { gap: 8px; }
+  /* Le Toggle (Télécommande/Souris/Lecture) en haut à droite */
+  .card-head { gap: 6px; padding-bottom: 0; justify-content: flex-end; }
+  .card-head h2 { display: none; }
+  .segmented { align-self: flex-end; gap: 2px; }
+  .segmented button { padding: 6px 12px; font-size: 0.75rem; }
 
-  .quick-btn { height: 40px; padding: 0 12px; gap: 8px; }
-  .quick-btn .quick-icon { width: 26px; height: 26px; }
-  .quick-btn .quick-icon svg { width: 15px; height: 15px; }
-  .quick-btn .quick-label { font-size: 0.85rem; }
+  .remote-mode {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column; /* Le D-pad est centré */
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
 
-  .volch-row { gap: 10px; padding: 0; }
-  .volch-col { gap: 4px; }
-  .pad-label { font-size: 0.65rem; }
-  .volch-pill { width: 132px; }
-  .volch-pill button { height: 38px; font-size: 1.1rem; gap: 6px; }
-  .volch-sym { font-size: 1rem; }
-  .volch-name { font-size: 0.75rem; }
-  .volch-mute { width: 38px; height: 38px; }
-  .volch-mute svg { width: 16px; height: 16px; }
-  .volch-card .volch-row { gap: 10px; }
+  /* Bouton Accueil : Fixé en haut à gauche de la carte Pilotage */
+  .home-hero {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 0;
+    z-index: 10;
+  }
+  .home-btn {
+    height: clamp(36px, 10vh, 50px);
+    padding: 0 16px;
+    font-size: 0.8rem;
+    border-radius: var(--r-md);
+  }
+  .home-btn svg { width: 16px; height: 16px; }
+
+  /* D-pad parfaitement centré */
+  .remote-wrap {
+    flex: 0 0 auto;
+    padding: 0;
+  }
+  .remote {
+    grid-template-columns: repeat(3, var(--remote-btn-ls));
+    grid-template-rows:    repeat(3, var(--remote-btn-ls));
+    gap: clamp(6px, 2vh, 12px);
+  }
+  .remote button {
+    width:  var(--remote-btn-ls);
+    height: var(--remote-btn-ls);
+  }
+
+  /* Souris en paysage */
+  #mouseMode { align-items: stretch; flex-direction: column; }
+  #mouseSurface { flex: 1 1 auto; height: auto; }
+  #mouseClickBtn { flex: 0 0 clamp(44px, 14vh, 60px); height: auto; width: 100%; flex-direction: row; }
 }
 
 #keylog {
@@ -916,7 +1166,7 @@ kbd {
 .app-tile:hover { background: var(--surface); transform: translateY(-2px); }
 .app-tile img,
 .app-tile .app-icon-fallback {
-  width: 68px; height: 68px;
+  width: var(--tile-icon); height: var(--tile-icon);
   border-radius: 18px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -950,16 +1200,70 @@ kbd {
   100% { background-position: -100% 0; }
 }
 .app-tile.skeleton-tile { pointer-events: none; }
-.app-tile.skeleton-tile .skeleton-icon { width: 68px; height: 68px; border-radius: 18px; }
+.app-tile.skeleton-tile .skeleton-icon { width: var(--tile-icon); height: var(--tile-icon); border-radius: 18px; }
 .app-tile.skeleton-tile .skeleton-label { width: 60%; height: 10px; margin-top: 2px; }
 .skeleton-line { height: 14px; border-radius: 6px; }
 .skeleton-block { height: 120px; border-radius: var(--r-lg); }
 
-/* ---------- Vue média ------------------------------------------------- */
+/* ---------- Contrôles de Lecture (Média) repensés ------------------------------ */
+.media-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+  height: 100%;
+}
+.media-center-cluster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.media-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(48px, 12vw, 60px);
+  height: clamp(48px, 12vw, 60px);
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: none;
+  color: var(--text);
+  transition: all var(--transition-fast);
+  padding: 0;
+}
+.media-btn svg { width: 45%; height: 45%; }
+.media-btn:hover { background: var(--surface-3); transform: scale(1.05); }
+.media-btn:active { background: var(--border-strong); transform: scale(0.95); }
 
-.media-controls { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.media-controls button { min-width: 0; padding: 0; font-size: 1.1rem; }
-.media-controls .primary { font-size: 0.95rem; }
+/* Play est le bouton principal */
+.media-btn.media-play {
+  width: clamp(64px, 16vw, 80px);
+  height: clamp(64px, 16vw, 80px);
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--accent-strong) 40%, transparent);
+}
+.media-btn.media-play svg { width: 50%; height: 50%; }
+.media-btn.media-play:hover { background: var(--accent); }
+
+/* Pause */
+.media-btn.media-pause {
+  width: clamp(56px, 14vw, 70px);
+  height: clamp(56px, 14vw, 70px);
+  background: var(--surface-3);
+}
+
+/* Stop repensé en icône ronde plutôt que pastille avec texte */
+.media-btn.media-stop {
+  width: clamp(56px, 14vw, 70px);
+  height: clamp(56px, 14vw, 70px);
+  background: color-mix(in srgb, red 15%, var(--surface-2));
+  color: #ff6b6b;
+}
+.media-btn.media-stop:hover { background: color-mix(in srgb, red 25%, var(--surface-2)); }
 .char-count { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
 
 /* ---------- Vue Paramètres : sélecteur segmenté (thème) --------------- */
@@ -1012,24 +1316,32 @@ kbd {
 }
 .kb-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
 .kb-table td button { height: 32px; padding: 0 10px; font-size: 0.75rem; margin-right: 4px; }
+.kb-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.kb-table-wrap .kb-table { min-width: 420px; }
 
-/* ---------- Compact mobile ------------------------------------------- */
-
+/* ---------- Petits écrans : espacement uniquement -----------------------
+   Les TAILLES des contrôles (D-pad, icônes, pilules...) viennent déjà des
+   tokens fluides ci-dessus et rétrécissent en continu ; il ne reste ici
+   qu'à resserrer les marges/espacements à mesure que la largeur diminue,
+   jusqu'aux téléphones pliés fermés (~280px). */
 @media (max-width: 480px) {
   .app-main { padding: 16px; gap: 16px; }
   .card { padding: 18px; }
-  .remote {
-    grid-template-columns: repeat(3, 68px);
-    grid-template-rows: repeat(3, 68px);
-    gap: 10px;
-  }
-  .remote button { width: 68px; height: 68px; }
-  .remote button svg { width: 26px; height: 26px; }
   .apps-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 12px; }
-  .app-tile img, .app-tile .app-icon-fallback { width: 60px; height: 60px; }
-  .media-controls { grid-template-columns: repeat(3, 1fr); }
-  .view-title { font-size: 1.1rem; }
-  .home-btn { height: 52px; }
+}
+
+@media (max-width: 359px) {
+  :root { --pad: 12px; }
+  .app-main { padding: 12px; gap: 12px; }
+  .card { padding: 14px; gap: 12px; }
+  .quick-actions { gap: 8px; }
+  .apps-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 10px; }
+}
+
+/* ---------- Écrans très larges (bureau grand format / 4K) ------------- */
+
+@media (pointer: fine) and (hover: hover) and (min-width: 1600px) {
+  .app-main { max-width: 1280px; }
 }
 
 /* ---------- Motion réduit -------------------------------------------- */

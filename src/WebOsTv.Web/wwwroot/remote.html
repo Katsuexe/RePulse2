@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Télécommande — RePulse</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-<link rel="stylesheet" href="style.css?v=7" />
+<link rel="stylesheet" href="style.css?v=18" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
 <script src="fullscreen.js"></script>
@@ -15,8 +15,7 @@
     <header id="shell-topbar" class="app-topbar"></header>
     <nav id="shell-tabbar" class="app-tabbar"></nav>
 
-    <main class="app-main">
-      <h1 class="view-title">Télécommande</h1>
+    <main class="app-main" id="view-remote.html">
 
       <!-- Colonne principale (pilotage + retour/paramètres) et colonne latérale
            (volume/chaîne) : empilées par défaut, côte à côte si la fenêtre PC
@@ -28,23 +27,20 @@
             <div class="card-head">
               <h2 class="pc-only" style="margin-top:4px;">Pilotage</h2>
               <div id="remoteModeToggle" class="segmented" role="tablist" aria-label="Mode de pilotage">
-                <button type="button" data-mode="dpad" class="active">🎮 Télécommande</button>
-                <button type="button" data-mode="mouse">🖱️ Souris</button>
-                <button type="button" data-mode="media">⏯️ Lecture</button>
+                <button type="button" data-mode="dpad" class="active">🎮</button>
+                <button type="button" data-mode="mouse">🖱️</button>
+                <button type="button" data-mode="media">⏯️</button>
               </div>
+              <button class="home-btn" data-btn="HOME" aria-label="Accueil" title="Accueil TV">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>
+                </svg>
+              </button>
             </div>
 
             <!-- Mode Télécommande : bouton Accueil dédié + D-pad -->
             <div id="dpadMode" class="remote-mode">
-              <div class="home-hero">
-                <button class="home-btn" data-btn="HOME" aria-label="Accueil">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 11.5 12 4l9 7.5"/>
-                    <path d="M5 10v10h14V10"/>
-                  </svg>
-                  Accueil
-                </button>
-              </div>
+
 
               <div class="remote-wrap">
                 <div class="remote">
@@ -92,22 +88,78 @@
               <div id="keylog" class="pc-only"></div>
             </div>
 
-            <!-- Mode Lecture : contrôles de lecture média (déplacé depuis Média) -->
+            <!-- Mode Lecture : contrôles de lecture média repensés pour l'UX -->
             <div id="mediaMode" class="remote-mode" hidden>
               <div class="media-controls">
-                <button data-btn="REWIND" aria-label="Recul rapide">⏪</button>
-                <button data-btn="PAUSE" aria-label="Pause">⏸</button>
-                <button data-btn="PLAY" class="primary" aria-label="Lecture">▶</button>
-                <button data-btn="STOP" aria-label="Stop">⏹</button>
-                <button data-btn="FASTFORWARD" aria-label="Avance rapide">⏩</button>
+                <button class="media-btn" data-btn="REWIND" aria-label="Recul rapide">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+                </button>
+                
+                <div class="media-center-cluster">
+                  <button class="media-btn media-play" data-btn="PLAY" aria-label="Lecture">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                  </button>
+                  <button class="media-btn media-pause" data-btn="PAUSE" aria-label="Pause">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                  </button>
+                  <button class="media-btn media-stop" data-btn="STOP" aria-label="Stop">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+                  </button>
+                </div>
+
+                <button class="media-btn" data-btn="FASTFORWARD" aria-label="Avance rapide">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="bottom-controls">
+          <!-- Colonne Volume / Chaîne -->
+          <section class="card volch-card">
+            <div class="volch-row">
+              <div class="volch-col">
+                <span class="pad-label">Volume</span>
+                <div class="volch-pill">
+                  <button data-btn="VOLUMEUP" aria-label="Volume plus">
+                    <span class="volch-name">Volume</span>
+                    <span class="volch-sym" aria-hidden="true">+</span>
+                  </button>
+                  <div class="volch-divider"></div>
+                  <button data-btn="VOLUMEDOWN" aria-label="Volume moins">
+                    <span class="volch-name">Volume</span>
+                    <span class="volch-sym" aria-hidden="true">−</span>
+                  </button>
+                </div>
+              </div>
+
+              <button data-btn="MUTE" class="volch-mute" aria-label="Muet">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M11 5 6 9H3v6h3l5 4V5z"/>
+                  <line x1="23" y1="9" x2="17" y2="15"/>
+                  <line x1="17" y1="9" x2="23" y2="15"/>
+                </svg>
+              </button>
+
+              <div class="volch-col">
+                <span class="pad-label">Chaîne</span>
+                <div class="volch-pill">
+                  <button data-btn="CHANNELUP" aria-label="Chaîne plus">
+                    <span class="volch-name">Chaîne</span>
+                    <span class="volch-sym" aria-hidden="true">+</span>
+                  </button>
+                  <div class="volch-divider"></div>
+                  <button data-btn="CHANNELDOWN" aria-label="Chaîne moins">
+                    <span class="volch-name">Chaîne</span>
+                    <span class="volch-sym" aria-hidden="true">−</span>
+                  </button>
+                </div>
               </div>
             </div>
           </section>
 
-          <!-- Actions rapides : toujours visibles, quel que soit le mode de pilotage actif
-               (Télécommande / Souris / Lecture) — c'est là qu'on en a le plus besoin sur mobile.
-               Paramètres à gauche, Retour à droite : le bouton le plus utilisé reste sous
-               le pouce droit. -->
+          <!-- Actions rapides -->
           <section class="card quick-section">
             <div class="quick-actions">
               <button data-btn="MENU" class="quick-btn" aria-label="Paramètres">
@@ -131,50 +183,6 @@
             </div>
           </section>
         </div>
-
-        <!-- Colonne Volume / Chaîne : reste sous la carte principale sur mobile et
-             en PC étroit, passe à côté quand la fenêtre PC est assez large. -->
-        <section class="card volch-card">
-          <div class="volch-row">
-            <div class="volch-col">
-              <span class="pad-label">Volume</span>
-              <div class="volch-pill">
-                <button data-btn="VOLUMEUP" aria-label="Volume plus">
-                  <span class="volch-name">Volume</span>
-                  <span class="volch-sym" aria-hidden="true">+</span>
-                </button>
-                <div class="volch-divider"></div>
-                <button data-btn="VOLUMEDOWN" aria-label="Volume moins">
-                  <span class="volch-name">Volume</span>
-                  <span class="volch-sym" aria-hidden="true">−</span>
-                </button>
-              </div>
-            </div>
-
-            <button data-btn="MUTE" class="volch-mute" aria-label="Muet">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M11 5 6 9H3v6h3l5 4V5z"/>
-                <line x1="23" y1="9" x2="17" y2="15"/>
-                <line x1="17" y1="9" x2="23" y2="15"/>
-              </svg>
-            </button>
-
-            <div class="volch-col">
-              <span class="pad-label">Chaîne</span>
-              <div class="volch-pill">
-                <button data-btn="CHANNELUP" aria-label="Chaîne plus">
-                  <span class="volch-name">Chaîne</span>
-                  <span class="volch-sym" aria-hidden="true">+</span>
-                </button>
-                <div class="volch-divider"></div>
-                <button data-btn="CHANNELDOWN" aria-label="Chaîne moins">
-                  <span class="volch-name">Chaîne</span>
-                  <span class="volch-sym" aria-hidden="true">−</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
       </div>
 
       <!-- Raccourcis clavier : carte dépliable, mieux mise en forme (PC uniquement) -->
@@ -185,16 +193,148 @@
               <span class="toggle-icon">▸</span>
               <h2 style="margin:0;">Raccourcis clavier</h2>
             </div>
-            <a href="settings.html" class="hint" style="text-decoration:none;">Personnaliser →</a>
+            <a href="#settings" class="hint" style="text-decoration:none;">Personnaliser →</a>
           </div>
         </summary>
         <div id="shortcutsBody"></div>
       </details>
+  </main>
+
+    <!-- ==================================================================== -->
+    <!-- VUE APPLICATIONS                                                     -->
+    <!-- ==================================================================== -->
+    <main class="app-main" id="view-apps.html" hidden>
+      <div class="row" style="justify-content: space-between; width: 100%;">
+        <h1 class="view-title" style="width: auto;">Applications</h1>
+        <button id="reloadIconsBtn" type="button" class="ghost" title="Retélécharger les icônes depuis la TV">Recharger icônes</button>
+      </div>
+      <div class="field">
+        <input id="appsFilter" type="search" placeholder="Filtrer les applications…" autocomplete="off" />
+      </div>
+      <p id="appsStatus" class="hint">Chargement des applications…</p>
+      <div id="appsGrid" class="apps-grid"></div>
+      <p class="hint">
+        Touche une tuile pour lancer l'application sur la TV. Tu es ensuite renvoyé sur la
+        télécommande pour la piloter.
+      </p>
+    </main>
+
+    <!-- ==================================================================== -->
+    <!-- VUE PARAMÈTRES                                                       -->
+    <!-- ==================================================================== -->
+    <main class="app-main" id="view-settings.html" hidden>
+      <h1 class="view-title">Paramètres</h1>
+      <div class="card">
+        <div class="card-head">
+          <h2>Apparence</h2>
+          <div id="themeSegmented" class="segmented" role="tablist" aria-label="Thème">
+            <button type="button" data-theme="dark">Sombre</button>
+            <button type="button" data-theme="light">Clair</button>
+            <button type="button" data-theme="auto">Auto</button>
+          </div>
+        </div>
+        <p class="hint">Le thème s'applique instantanément et est mémorisé côté serveur.</p>
+      </div>
+
+      <div class="card">
+        <h2>Plein écran</h2>
+        <p class="hint">RePulse se lance en plein écran par défaut. C'est ici que tu peux le contrôler.</p>
+        <div class="row">
+          <button id="fsExitBtn" type="button" class="ghost">Quitter le plein écran</button>
+          <button id="fsEnterBtn" type="button">Réactiver le plein écran</button>
+        </div>
+        <p id="fsHint" class="hint"></p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>Connexion</h2>
+          <a href="index.html" class="hint" style="text-decoration:none;">Changer de TV →</a>
+        </div>
+        <p class="hint">TV actuellement pilotée : <strong id="settingsHost">…</strong></p>
+      </div>
+
+      <div class="card">
+        <h2>Notification à l'écran</h2>
+        <div class="field">
+          <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV"></textarea>
+          <div class="char-count"><span id="notifyCount">0</span> / 200</div>
+        </div>
+        <button id="notifyBtn" class="primary">Envoyer</button>
+        <p class="hint">Le texte apparaît en surimpression sur la TV pendant quelques secondes.</p>
+      </div>
+
+      <div class="settings-two-col">
+        <div class="card">
+          <h2>Souris</h2>
+          <p class="hint">Multiplicateur appliqué au déplacement du pointeur et au défilement.</p>
+          <div class="field">
+            <label for="msMouseSlider">Sensibilité souris (<span id="msMouseValue">1.0</span>)</label>
+            <div class="row" style="align-items: center; flex-wrap: nowrap;">
+              <button id="msMouseMinus" type="button" class="ghost">−</button>
+              <input id="msMouseSlider" type="range" style="flex: 1;" />
+              <button id="msMousePlus" type="button" class="ghost">+</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="msScrollSlider">Sensibilité défilement (<span id="msScrollValue">0.5</span>)</label>
+            <div class="row" style="align-items: center; flex-wrap: nowrap;">
+              <button id="msScrollMinus" type="button" class="ghost">−</button>
+              <input id="msScrollSlider" type="range" style="flex: 1;" />
+              <button id="msScrollPlus" type="button" class="ghost">+</button>
+            </div>
+          </div>
+          <label class="switch">
+            <input id="msScrollInvert" type="checkbox" />
+            <span class="track"></span>
+            <span>Inverser le sens du défilement</span>
+          </label>
+          <p id="msHint" class="hint"></p>
+        </div>
+
+        <div class="card pc-only">
+          <h2>Touches — nouveau mapping</h2>
+          <p class="hint">Associe une touche (ou combinaison) à un bouton de la TV.</p>
+          <div class="row" style="justify-content: space-between; width: 100%; flex-wrap: nowrap;">
+            <div class="field" style="flex: 1;">
+              <label for="kbKey">Touche capturée</label>
+              <input id="kbKey" type="text" placeholder="Clique sur Capturer puis appuie sur une touche" readonly />
+            </div>
+            <button id="kbCapture" type="button">Capturer</button>
+          </div>
+          <div class="field">
+            <label for="kbAction">Action (bouton TV)</label>
+            <select id="kbAction"></select>
+          </div>
+          <div class="field" id="kbCustomWrap" style="display: none;">
+            <label for="kbCustom">Nom du bouton personnalisé</label>
+            <input id="kbCustom" type="text" placeholder="ex: GUIDE, NETFLIX…" />
+          </div>
+          <div class="row">
+            <button id="kbSave" class="primary" type="button">Enregistrer</button>
+            <button id="kbReset" class="ghost" type="button">Vider</button>
+          </div>
+          <p id="kbFormHint" class="hint"></p>
+        </div>
+      </div>
+
+      <div class="card pc-only">
+        <h2>Mappings enregistrés</h2>
+        <div class="kb-table-wrap">
+          <table id="kbTable" class="kb-table">
+            <thead><tr><th>Touche</th><th>Action</th><th></th></tr></thead>
+            <tbody id="kbTableBody"></tbody>
+          </table>
+        </div>
+        <p id="kbEmpty" class="hint">Aucun mapping pour l'instant.</p>
+      </div>
     </main>
   </div>
 
-  <script src="api.js"></script>
-  <script src="shell.js"></script>
-  <script src="remote.js"></script>
+  <script src="api.js?v=8"></script>
+  <script src="shell.js?v=8"></script>
+  <script src="remote.js?v=8"></script>
+  <script src="apps.js?v=8"></script>
+  <script src="settings.js?v=8"></script>
 </body>
 </html>

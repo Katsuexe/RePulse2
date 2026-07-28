@@ -65,12 +65,11 @@
   document.addEventListener('keydown', onFirstInteraction, { once: true });
 
   // Si l'utilisateur (ou le navigateur, ex: Échap) sort du plein écran sans
-  // passer par Paramètres, on retente au prochain geste tant que ce n'est pas
-  // désactivé explicitement — cohérent avec "plein écran par défaut".
+  // passer par Paramètres, on considère qu'il l'a fait volontairement.
+  // On désactive le retour automatique en plein écran pour ne pas le bloquer (comportement "always on").
   document.addEventListener('fullscreenchange', function () {
     if (!isActive() && !isDisabled()) {
-      document.addEventListener('pointerdown', onFirstInteraction, { once: true });
-      document.addEventListener('keydown', onFirstInteraction, { once: true });
+      setDisabled(true);
     }
   });
 
