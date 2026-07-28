@@ -11,6 +11,22 @@ var db = new AppDatabase(dataDir);
 builder.Services.AddSingleton(db);
 builder.Services.AddSingleton(new RemoteSession(db));
 
+// Résolution du port d'écoute HTTP :
+//   1. Argument --port <n>  (prioritaire, ex: dotnet run --port 8080)
+//   2. Valeur stockée en base (clé http_port, modifiable via /api/settings/port)
+//   3. Défaut AppDatabase.DefaultHttpPort (80)
+var portArg = args
+    .SkipWhile(a => a != "--port")
+    .Skip(1)
+    .FirstOrDefault();
+var effectivePort = int.TryParse(portArg, out var parsedPort)
+                    && parsedPort >= AppDatabase.HttpPortMin
+                    && parsedPort <= AppDatabase.HttpPortMax
+    ? parsedPort
+    : db.GetPort();
+Console.WriteLine($"[startup] Port HTTP : {effectivePort}");
+builder.WebHost.UseUrls($"http://0.0.0.0:{effectivePort}");
+
 var app = builder.Build();
 
 app.UseDefaultFiles();
@@ -403,6 +419,60 @@ app.MapPost("/api/app-icons/refresh", (AppDatabase db) =>
     return Results.Ok();
 });
 
+// Lecture et modification du port HTTP (pris en compte au prochain redémarrage).
+app.MapGet("/api/settings/port", (AppDatabase db) =>
+    Results.Ok(new
+    {
+        port    = db.GetPort(),
+        current = effectivePort,
+        min     = AppDatabase.HttpPortMin,
+        max     = AppDatabase.HttpPortMax,
+        note    = "Le changement de port prend effet au prochain redémarrage du serveur."
+    }));
+
+app.MapPost("/api/settings/port", (PortRequest req, AppDatabase db) =>
+{
+    try
+    {
+        var saved = db.SetPort(req.Port);
+        return Results.Ok(new
+        {
+            port    = saved,
+            current = effectivePort,
+            note    = "Le changement de port prend effet au prochain redémarrage du serveur."
+        });
+    }
+    catch (ArgumentOutOfRangeException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+});
+
+// Ouverture automatique du navigateur au démarrage.
+_ = Task.Run(async () =>
+{
+    // Courte attente pour laisser Kestrel démarrer et écouter avant d'ouvrir
+    // le navigateur, sinon la page peut arriver trop tôt.
+    await Task.Delay(800);
+    try
+    {
+        var url = effectivePort == 80
+            ? "http://localhost"
+            : $"http://localhost:{effectivePort}";
+        Console.WriteLine($"[startup] Ouverture du navigateur sur {url}");
+        var psi = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = url,
+            UseShellExecute = true
+        };
+        System.Diagnostics.Process.Start(psi);
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"[startup] Impossible d'ouvrir le navigateur : {ex.Message}");
+    }
+});
+
 app.Run();
 
 record ConnectRequest(string Host, bool Secure);
@@ -422,3 +492,4 @@ record KeyBindingRequest(string Key, string Action);
 record SensitivityRequest(double Value);
 record ScrollInvertRequest(bool Value);
 record ThemeRequest(string Value);
+record PortRequest(int Port);

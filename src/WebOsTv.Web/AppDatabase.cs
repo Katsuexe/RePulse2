@@ -53,6 +53,14 @@ namespace WebOsTv.Web
         // préférence système via prefers-color-scheme côté navigateur).
         public const string SettingTheme = "theme";
         public static readonly string[] AllowedThemes = new[] { "dark", "light", "auto" };
+
+        // Port d'écoute HTTP du serveur. Valeur attendue : entier entre 1 et 65535.
+        // Pris en compte au prochain redémarrage (Kestrel ne peut pas changer de
+        // port à chaud). Peut aussi être surchargé au démarrage par l'arg --port.
+        public const string SettingHttpPort = "http_port";
+        public const int DefaultHttpPort = 80;
+        public const int HttpPortMin = 1;
+        public const int HttpPortMax = 65535;
         public static string NormalizeTheme(string? value)
         {
             if (value == null) return "dark";
@@ -255,6 +263,7 @@ namespace WebOsTv.Web
                     (SettingScrollSensitivity, "0.5"),
                     (SettingScrollInvert, "0"),
                     (SettingTheme, "dark"),
+                    (SettingHttpPort, DefaultHttpPort.ToString(CultureInfo.InvariantCulture)),
                 };
                 foreach (var (key, value) in defaultSettings)
                 {
@@ -488,6 +497,26 @@ namespace WebOsTv.Web
             var normalized = NormalizeTheme(value);
             SetSetting(SettingTheme, normalized);
             return normalized;
+        }
+
+        // Port HTTP. Retourne DefaultHttpPort si la valeur stockée est absente ou invalide.
+        public int GetPort()
+        {
+            var raw = GetSetting(SettingHttpPort, DefaultHttpPort.ToString(CultureInfo.InvariantCulture));
+            return int.TryParse(raw, out var port) && port >= HttpPortMin && port <= HttpPortMax
+                ? port
+                : DefaultHttpPort;
+        }
+
+        // Sauvegarde le port après validation. Lance une ArgumentOutOfRangeException si
+        // la valeur est hors plage, pour que l'appelant puisse renvoyer 400 au client.
+        public int SetPort(int port)
+        {
+            if (port < HttpPortMin || port > HttpPortMax)
+                throw new ArgumentOutOfRangeException(nameof(port),
+                    $"Le port doit être compris entre {HttpPortMin} et {HttpPortMax}.");
+            SetSetting(SettingHttpPort, port.ToString(CultureInfo.InvariantCulture));
+            return port;
         }
 
         // --- Dictionnaire des actions TV (cf. seed dans Initialize) : lu par la
