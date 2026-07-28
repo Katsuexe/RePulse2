@@ -54,7 +54,7 @@ document.querySelectorAll('[data-btn]').forEach(btn => {
 
 // --- Clavier PC = télécommande (mapping chargé depuis la base) ---
 let keyMap = {};
-async function loadKeyBindings() {
+window.loadKeyBindings = async function loadKeyBindings() {
   try {
     keyMap = await apiGet('/api/keybindings');
   } catch {

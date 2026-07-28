@@ -30,11 +30,26 @@ async function getStatus() {
 function comboFromEvent(e) {
   const parts = [];
   if (e.ctrlKey) parts.push('Ctrl');
-  if (e.altKey) parts.push('Alt');
-  if (e.shiftKey) parts.push('Shift');
   if (e.metaKey) parts.push('Meta');
+  
   let key = e.key;
-  if (key.length === 1) key = key.toLowerCase();
+  if (key.length === 1 && key !== ' ') {
+    const isLetter = key.toLowerCase() !== key.toUpperCase();
+    if (isLetter) {
+      if (e.altKey) parts.push('Alt');
+      if (e.shiftKey) parts.push('Shift');
+      key = key.toLowerCase();
+    }
+    // Pour les symboles et chiffres (isLetter == false), on ignore délibérément
+    // Shift et Alt. Sur beaucoup de claviers (comme AZERTY), ces caractères
+    // nécessitent Shift (ex: Shift+& pour 1) ou AltGr. En ignorant ces modificateurs,
+    // on unifie la touche : mapper "+" avec Shift+= ou avec le pavé numérique 
+    // produira toujours juste "+".
+  } else {
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+  }
+  
   parts.push(key);
   return parts.join('+');
 }

@@ -225,6 +225,7 @@ captureBtn.addEventListener('click', () => {
   captureBtn.textContent = 'Appuie sur une touche…';
   const onKey = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
     keyEl.value = comboFromEvent(e);
     capturing = false;
@@ -249,6 +250,7 @@ saveBtn.addEventListener('click', async () => {
   try {
     await apiPost('/api/keybindings', { key, action });
     resetForm(); await loadBindings();
+    if (window.loadKeyBindings) await window.loadKeyBindings();
   } catch { hintEl.textContent = "Erreur lors de l'enregistrement."; }
 });
 
@@ -258,6 +260,7 @@ async function deleteBinding(key) {
     const res = await fetch(`/api/keybindings/${encodeURIComponent(key)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(await res.text());
     await loadBindings();
+    if (window.loadKeyBindings) await window.loadKeyBindings();
   } catch { setStatus('Erreur suppression', 'err'); }
 }
 
