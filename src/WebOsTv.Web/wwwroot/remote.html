@@ -17,6 +17,14 @@
 
     <main class="app-main" id="view-remote.html">
 
+      <!-- Clavier Mobile (affiché dynamiquement quand la TV attend du texte) -->
+      <div id="mobileKeyboardBanner" class="card" style="display: none; margin-bottom: 20px; background: var(--surface-2); border-color: var(--accent);">
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <h2 style="color: var(--accent);">Clavier TV Actif</h2>
+          <input id="mobileKeyboardInput" type="text" placeholder="Tapez ici pour envoyer à la TV..." autocomplete="off" />
+        </div>
+      </div>
+
       <!-- Colonne principale (pilotage + retour/paramètres) et colonne latérale
            (volume/chaîne) : empilées par défaut, côte à côte si la fenêtre PC
            est assez large pour ne rien tasser. -->

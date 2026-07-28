@@ -128,12 +128,27 @@ function renderShortcuts() {
   shortcutsBody.innerHTML = html.join('');
 }
 
+const mobileKeyboardBanner = document.getElementById('mobileKeyboardBanner');
+const mobileKeyboardInput = document.getElementById('mobileKeyboardInput');
+
 // --- Mode saisie sur la TV : clavier virtuel affiché côté TV --------------
 let keyboardVisible = false;
 async function pollKeyboardState() {
   try {
     const status = await getStatus();
-    keyboardVisible = !!status.keyboardVisible;
+    const isVisible = !!status.keyboardVisible;
+    if (isVisible !== keyboardVisible) {
+      keyboardVisible = isVisible;
+      if (mobileKeyboardBanner) {
+        mobileKeyboardBanner.style.display = isVisible ? 'block' : 'none';
+        if (isVisible) {
+          mobileKeyboardInput.value = '';
+          mobileKeyboardInput._lastVal = '';
+        } else {
+          mobileKeyboardInput.blur();
+        }
+      }
+    }
   } catch { /* on retentera au prochain tick */ }
 }
 pollKeyboardState();
@@ -141,6 +156,27 @@ setInterval(pollKeyboardState, 1200);
 
 async function typeText(text) { await apiPost('/api/type', { text }); }
 async function deleteText(count = 1) { await apiPost('/api/delete', { count }); }
+
+if (mobileKeyboardInput) {
+  mobileKeyboardInput.addEventListener('input', (e) => {
+    const val = mobileKeyboardInput.value || '';
+    const lastVal = mobileKeyboardInput._lastVal || '';
+    if (val.length > lastVal.length) {
+      const added = val.slice(lastVal.length);
+      typeText(added).catch(() => setStatus('Erreur de saisie', 'err'));
+    } else if (val.length < lastVal.length) {
+      const diff = lastVal.length - val.length;
+      deleteText(diff).catch(() => setStatus('Erreur de saisie', 'err'));
+    }
+    mobileKeyboardInput._lastVal = val;
+  });
+  mobileKeyboardInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      sendButton('ENTER', null);
+      mobileKeyboardInput.blur();
+    }
+  });
+}
 
 // --- Réglages souris ------------------------------------------------------
 let mouseSettings = { mouseSensitivity: 1, scrollSensitivity: 0.5, scrollInvert: false };
