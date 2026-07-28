@@ -18,16 +18,30 @@ function iconSettings() {
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
 }
 
+function iconMenu() {
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+}
+
 function currentPage() {
   return window.location.pathname.split('/').pop() || 'remote.html';
 }
 
 function renderTopbar() {
   const page = currentPage();
-  // Topbar mobile (masquée en desktop par CSS)
+  // Topbar mobile (masquée en desktop large par CSS, réaffichée en PC étroit
+  // avec le bouton menu pour ouvrir la sidebar en panneau).
   const top = document.getElementById('shell-topbar');
   if (top) {
     top.innerHTML = '';
+    const navBtn = document.createElement('button');
+    navBtn.type = 'button';
+    navBtn.id = 'navToggleBtn';
+    navBtn.className = 'nav-toggle-btn';
+    navBtn.setAttribute('aria-label', 'Ouvrir le menu');
+    navBtn.setAttribute('aria-expanded', 'false');
+    navBtn.innerHTML = iconMenu();
+    navBtn.addEventListener('click', () => setNavOpen(!document.querySelector('.app-shell')?.classList.contains('nav-open')));
+    top.appendChild(navBtn);
     const brand = document.createElement('div');
     brand.className = 'brand';
     brand.textContent = 'RePulse';
@@ -38,7 +52,7 @@ function renderTopbar() {
     top.appendChild(brand);
     top.appendChild(status);
   }
-  // Tabbar (mobile) / Sidebar (desktop)
+  // Tabbar (mobile) / Sidebar (desktop) / panneau (PC étroit)
   const bar = document.getElementById('shell-tabbar');
   if (bar) {
     bar.innerHTML = '';
@@ -52,6 +66,7 @@ function renderTopbar() {
       a.href = item.href;
       a.innerHTML = item.icon + '<span>' + item.label + '</span>';
       if (item.href === page) a.classList.add('active');
+      a.addEventListener('click', () => setNavOpen(false));
       bar.appendChild(a);
     });
     // Statut (visible en bas de sidebar sur desktop, masqué en mobile où c'est la topbar qui gère)
@@ -60,7 +75,33 @@ function renderTopbar() {
     status2.innerHTML = '<span id="status-desktop" class="status-badge">Connexion…</span>';
     bar.appendChild(status2);
   }
+  ensureNavBackdrop();
 }
+
+// --- Panneau de navigation rétractable (PC en fenêtre étroite) ----------
+// La sidebar reste fixe en grand écran ; sous un certain seuil elle se
+// range hors champ et s'ouvre en overlay par-dessus le contenu, flouté
+// derrière elle, via le bouton menu de la topbar.
+function ensureNavBackdrop() {
+  if (document.getElementById('navBackdrop')) return;
+  const backdrop = document.createElement('div');
+  backdrop.id = 'navBackdrop';
+  backdrop.className = 'nav-backdrop';
+  backdrop.addEventListener('click', () => setNavOpen(false));
+  document.body.appendChild(backdrop);
+}
+function setNavOpen(open) {
+  const shell = document.querySelector('.app-shell');
+  const btn = document.getElementById('navToggleBtn');
+  if (!shell) return;
+  shell.classList.toggle('nav-open', open);
+  if (btn) btn.setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') setNavOpen(false);
+});
+const narrowDesktopMQ = window.matchMedia('(pointer: fine) and (hover: hover) and (max-width: 1100px)');
+narrowDesktopMQ.addEventListener('change', e => { if (!e.matches) setNavOpen(false); });
 
 function setStatus(text, cls) {
   ['status', 'status-desktop'].forEach(id => {
