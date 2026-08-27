@@ -4,37 +4,55 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>RePulse — Connexion</title>
+<meta name="description" content="Télécommande web pour votre TV LG webOS. Connexion rapide via Wi-Fi local." />
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-<link rel="stylesheet" href="style.css?v=7" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="fonts/material-symbols.css" />
+<link rel="stylesheet" href="style.css?v=8" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
 <script src="fullscreen.js"></script>
 </head>
 <body>
   <div class="app-shell app-shell--auth">
-    <main class="app-main">
-      <header class="hero">
-        <span class="step-num">RePULSE</span>
-        <h1>Connexion à la TV</h1>
-        <small>Télécommande web pour ta TV LG webOS</small>
+    <main class="app-main connect-main">
+
+      <!-- Hero -->
+      <header class="connect-hero">
+        <div class="connect-logo">
+          <span class="material-symbols-outlined connect-logo-icon">wifi_tethering</span>
+        </div>
+        <div class="connect-hero-text">
+          <h1>RePulse</h1>
+          <p>Télécommande web · LG webOS</p>
+        </div>
       </header>
 
-      <section class="card">
-        <div class="card-head">
+      <!-- Étape 1 : Découverte -->
+      <section class="card connect-step">
+        <div class="connect-step-head">
+          <div class="connect-step-num">1</div>
           <div>
-            <span class="step-num">01 — RÉSEAU</span>
-            <h2 style="margin-top:4px;">Trouver la TV</h2>
+            <div class="connect-step-label">Trouver la TV</div>
+            <div class="connect-step-hint">Recherche automatique sur le réseau Wi-Fi</div>
           </div>
-          <button id="discoverBtn" type="button" class="ghost">Rechercher</button>
         </div>
-        <p id="discoverStatus" class="hint">Cherche automatiquement les TV LG allumées sur le même Wi-Fi.</p>
-        <div id="tvResults" class="row"></div>
+        <button id="discoverBtn" type="button" class="primary" style="width:100%">
+          <span class="material-symbols-outlined">search</span>
+          Rechercher des TV LG
+        </button>
+        <p id="discoverStatus" class="hint" style="text-align:center"></p>
+        <div id="tvResults" class="tv-results"></div>
       </section>
 
-      <section class="card">
-        <div>
-          <span class="step-num">02 — APPAIRAGE</span>
-          <h2 style="margin-top:4px;">Se connecter</h2>
+      <!-- Étape 2 : Connexion manuelle -->
+      <section class="card connect-step">
+        <div class="connect-step-head">
+          <div class="connect-step-num">2</div>
+          <div>
+            <div class="connect-step-label">Se connecter</div>
+            <div class="connect-step-hint">Saisissez l'adresse IP de la TV</div>
+          </div>
         </div>
         <div class="field">
           <label for="host">Adresse IP</label>
@@ -46,21 +64,25 @@
           <span class="track"></span>
           <span>Connexion sécurisée (wss)</span>
         </label>
-        <button id="connectBtn" class="primary">Connecter</button>
-        <p id="connectStatus" class="hint"></p>
+        <button id="connectBtn" class="primary" style="width:100%">
+          <span class="material-symbols-outlined">cast</span>
+          Connecter
+        </button>
+        <p id="connectStatus" class="hint" style="text-align:center"></p>
       </section>
 
-      <p class="hint">
-        Première connexion : une popup d'appairage apparaît sur la TV, valide-la avec la
-        télécommande physique. Les fois suivantes sont instantanées.
-      </p>
+      <!-- Info appairage -->
+      <div class="connect-info-banner">
+        <span class="material-symbols-outlined connect-info-icon">info</span>
+        <p>Première connexion : une popup d'appairage apparaît sur la TV — valide-la avec la télécommande physique. Les connexions suivantes sont instantanées.</p>
+      </div>
+
     </main>
   </div>
 
   <script src="api.js"></script>
   <script src="connect.js"></script>
   <script>
-    // Pas de shell.js sur l'écran de connexion : on masque le loader dès que la page est prête.
     window.addEventListener('load', () => window.LovLoader && window.LovLoader.hide());
   </script>
 </body>

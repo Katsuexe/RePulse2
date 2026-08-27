@@ -22,6 +22,22 @@ async function getStatus() {
   return apiGet('/api/status');
 }
 
+// --- SSE (Server-Sent Events) pour le statut en temps réel -----------
+const evtSource = new EventSource('/api/events');
+evtSource.onmessage = (e) => {
+  try {
+    const status = JSON.parse(e.data);
+    window.dispatchEvent(new CustomEvent('tv-status', { detail: status }));
+  } catch (err) {
+    console.error("Erreur parsing SSE :", err);
+  }
+};
+evtSource.onerror = () => {
+  // En cas de perte de connexion, EventSource tente de se reconnecter
+  // automatiquement. On peut signaler une déconnexion locale en attendant.
+  window.dispatchEvent(new CustomEvent('tv-status', { detail: { connected: false } }));
+};
+
 // --- Combinaisons de touches (partagé entre remote.js et settings.js) --
 // Format canonique stocké en base : modificateurs dans l'ordre fixe
 // Ctrl+Alt+Shift+Meta, suivis de la touche (minuscule pour les lettres afin

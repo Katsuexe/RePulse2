@@ -12,6 +12,7 @@ namespace WebOsTv.Web.Endpoints
             app.MapPost("/api/settings/scroll-sensitivity", SetScrollSensitivity);
             app.MapPost("/api/settings/scroll-invert", SetScrollInvert);
             app.MapPost("/api/settings/theme", SetTheme);
+            app.MapPost("/api/settings/ping-interval", SetPingInterval);
             app.MapGet("/api/keybindings", GetKeybindings);
             app.MapPost("/api/keybindings", SetKeybinding);
             app.MapDelete("/api/keybindings/{key}", DeleteKeybinding);
@@ -30,6 +31,7 @@ namespace WebOsTv.Web.Endpoints
                 scrollSensitivity = db.GetSettingDouble(AppDatabase.SettingScrollSensitivity, 0.5),
                 scrollInvert      = db.GetSettingBool(AppDatabase.SettingScrollInvert, false),
                 theme             = db.GetTheme(),
+                pingInterval      = db.GetSettingDouble(AppDatabase.SettingPingInterval, 5),
                 sensitivityMin    = AppDatabase.SensitivityMin,
                 sensitivityMax    = AppDatabase.SensitivityMax,
                 sensitivityStep   = AppDatabase.SensitivityStep,
@@ -65,6 +67,13 @@ namespace WebOsTv.Web.Endpoints
             // toute valeur inconnue retombe sur "dark" plutôt que d'être stockée
             // telle quelle et casser l'application du thème côté client.
             var value = db.SetTheme(req.Value);
+            return Results.Ok(new { value });
+        }
+
+        private static IResult SetPingInterval(AppDatabase db, PingIntervalRequest req)
+        {
+            var value = Math.Clamp(Math.Round(req.Value), 1, 60);
+            db.SetSetting(AppDatabase.SettingPingInterval, value.ToString(CultureInfo.InvariantCulture));
             return Results.Ok(new { value });
         }
 

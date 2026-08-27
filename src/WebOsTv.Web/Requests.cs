@@ -22,4 +22,5 @@ namespace WebOsTv.Web
     record ScrollInvertRequest(bool Value);
     record ThemeRequest(string Value);
     record PortRequest(int Port);
+    record PingIntervalRequest(double Value);
 }

@@ -26,6 +26,8 @@ namespace WebOsTv
         private CancellationTokenSource? _receiveCts;
         private Task? _receiveTask;
 
+        public event Action? Disconnected;
+
         private class Waiter
         {
             public Action<JsonDocument> Callback { get; }
@@ -57,6 +59,7 @@ namespace WebOsTv
             else
             {
                 var clientWs = new ClientWebSocket();
+                clientWs.Options.KeepAliveInterval = TimeSpan.FromSeconds(5);
                 if (secure)
                 {
                     clientWs.Options.RemoteCertificateValidationCallback = (sender, cert, chain, sslPolicyErrors) => true;
@@ -76,9 +79,11 @@ namespace WebOsTv
         {
             if (_ws.State == WebSocketState.Open || _ws.State == WebSocketState.CloseReceived || _ws.State == WebSocketState.CloseSent)
             {
+                using var cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                cts.CancelAfter(TimeSpan.FromSeconds(2));
                 try
                 {
-                    await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", cancellationToken);
+                    await _ws.CloseAsync(WebSocketCloseStatus.NormalClosure, "Closing", cts.Token);
                 }
                 catch { }
             }
@@ -304,6 +309,8 @@ namespace WebOsTv
             }
             catch (OperationCanceledException) { }
             catch (Exception) { }
+            
+            Disconnected?.Invoke();
         }
 
         private void ClearOldWaiters(double deltaSeconds = 60)

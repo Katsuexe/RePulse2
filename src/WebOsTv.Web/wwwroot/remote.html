@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Télécommande — RePulse</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+<link rel="stylesheet" href="fonts/material-symbols.css" />
 <link rel="stylesheet" href="style.css?v=18" />
 <script src="theme-boot.js"></script>
 <script src="loader.js"></script>
@@ -30,97 +31,109 @@
            est assez large pour ne rien tasser. -->
       <div class="remote-columns">
         <div class="remote-col-main">
-          <!-- Carte unique : bascule Télécommande / Souris via un toggle -->
-          <section class="card">
-            <div class="card-head">
-              <h2 class="pc-only" style="margin-top:4px;">Pilotage</h2>
-              <div id="remoteModeToggle" class="segmented" role="tablist" aria-label="Mode de pilotage">
-                <button type="button" data-mode="dpad" class="active">🎮</button>
-                <button type="button" data-mode="mouse">🖱️</button>
-                <button type="button" data-mode="media">⏯️</button>
-              </div>
-              <button class="home-btn" data-btn="HOME" aria-label="Accueil" title="Accueil TV">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/>
-                </svg>
-              </button>
-            </div>
-
-            <!-- Mode Télécommande : bouton Accueil dédié + D-pad -->
-            <div id="dpadMode" class="remote-mode">
-
-
-              <div class="remote-wrap">
-                <div class="remote">
-                  <button class="up" data-btn="UP" aria-label="Haut">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
+            <!-- Carte unique : bascule Télécommande / Souris via un toggle -->
+            <section class="card">
+              <div class="card-head">
+                <div style="flex: 1; display: flex; justify-content: flex-start;">
+                  <button id="mouseToggleBtn" type="button" class="ghost pc-only"><span class="material-symbols-outlined">mouse</span> Activer la souris</button>
+                </div>
+                <div id="remoteModeToggle" class="segmented" role="tablist" aria-label="Mode de pilotage">
+                  <button type="button" data-mode="dpad" class="active"><span class="material-symbols-outlined">gamepad</span></button>
+                  <button type="button" data-mode="mouse"><span class="material-symbols-outlined">mouse</span></button>
+                  <button type="button" data-mode="media"><span class="material-symbols-outlined">play_pause</span></button>
+                  <button type="button" data-mode="tv"><span class="material-symbols-outlined">tv</span></button>
+                </div>
+                <div style="flex: 1; display: flex; justify-content: flex-end; gap: 8px;">
+                  <button class="home-btn" data-btn="HOME" aria-label="Accueil" title="Accueil TV">
+                    <span class="material-symbols-outlined">home</span>
                   </button>
-                  <button class="left" data-btn="LEFT" aria-label="Gauche">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>
-                  </button>
-                  <button class="center" data-btn="OK">OK</button>
-                  <button class="right" data-btn="RIGHT" aria-label="Droite">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
-                  </button>
-                  <button class="down" data-btn="DOWN" aria-label="Bas">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                  <button class="home-btn" data-btn="INPUT_HUB" aria-label="Sources" title="Changer de Source" style="background: var(--surface-3); border-color: var(--surface-3); color: var(--text);">
+                    <span class="material-symbols-outlined">input</span>
                   </button>
                 </div>
               </div>
 
+            <!-- Mode Télécommande : D-pad -->
+            <div id="dpadMode" class="remote-mode">
+              <div class="remote-wrap">
+                <div class="remote">
+                  <button class="up" data-btn="UP" aria-label="Haut">
+                    <span class="material-symbols-outlined">keyboard_arrow_up</span>
+                  </button>
+                  <button class="left" data-btn="LEFT" aria-label="Gauche">
+                    <span class="material-symbols-outlined">keyboard_arrow_left</span>
+                  </button>
+                  <button class="center" data-btn="OK">OK</button>
+                  <button class="right" data-btn="RIGHT" aria-label="Droite">
+                    <span class="material-symbols-outlined">keyboard_arrow_right</span>
+                  </button>
+                  <button class="down" data-btn="DOWN" aria-label="Bas">
+                    <span class="material-symbols-outlined">keyboard_arrow_down</span>
+                  </button>
+                </div>
+              </div>
             </div>
 
             <!-- Mode Souris : pavé tactile -->
             <div id="mouseMode" class="remote-mode" hidden>
-              <div class="row stretch pc-only">
-                <button id="mouseToggleBtn" type="button" class="ghost">🖱️ Activer la souris</button>
-              </div>
-              <p class="hint pc-only">
-                Verrouille la souris : ses déplacements pilotent le pointeur de la TV (clic gauche = OK).
-              </p>
-              <span class="hint-shortcut pc-only">Raccourci : <kbd>Ctrl</kbd><span class="plus">+</span><kbd>Maj</kbd><span class="plus">+</span><kbd>M</kbd>
-              <!-- <kbd>Échap</kbd> pour arrêter -->
-               </span>
               <div id="mouseSurface" class="mouse-surface" aria-label="Pavé tactile souris">
                 <div id="scrollRailLeft" class="scroll-rail scroll-rail-left" aria-label="Défilement (glisser verticalement)"></div>
                 <span class="mouse-surface-hint">Glisser pour déplacer · Taper pour cliquer · Bords = défilement</span>
                 <div id="scrollRailRight" class="scroll-rail scroll-rail-right" aria-label="Défilement (glisser verticalement)"></div>
               </div>
               <button id="mouseClickBtn" type="button" class="mouse-click-btn mobile-only" aria-label="Cliquer (OK)">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M9 3a3 3 0 0 0-3 3v10a5 5 0 0 0 5 5h1a5 5 0 0 0 5-5V9a3 3 0 0 0-3-3h-1V4a1 1 0 0 0-1-1H9z"/>
-                  <path d="M11 3v6"/>
-                </svg>
+                <span class="material-symbols-outlined">ads_click</span>
                 Cliquer
               </button>
               <div id="keylog" class="pc-only"></div>
             </div>
 
-            <!-- Mode Lecture : contrôles de lecture média repensés pour l'UX -->
             <div id="mediaMode" class="remote-mode" hidden>
               <div class="media-controls">
                 <button class="media-btn" data-btn="REWIND" aria-label="Recul rapide">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 18V6l-8.5 6 8.5 6zm.5-6l8.5 6V6l-8.5 6z"/></svg>
+                  <span class="material-symbols-outlined">fast_rewind</span>
                 </button>
-                
                 <div class="media-center-cluster">
-                  <button class="media-btn media-play" data-btn="PLAY" aria-label="Lecture">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-                  </button>
-                  <button class="media-btn media-pause" data-btn="PAUSE" aria-label="Pause">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
-                  </button>
-                  <button class="media-btn media-stop" data-btn="STOP" aria-label="Stop">
-                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12v12H6z"/></svg>
+                  <button class="media-btn media-play-pause" data-btn="PLAYPAUSE" aria-label="Lecture/Pause">
+                    <span class="material-symbols-outlined">play_pause</span>
                   </button>
                 </div>
-
                 <button class="media-btn" data-btn="FASTFORWARD" aria-label="Avance rapide">
-                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z"/></svg>
+                  <span class="material-symbols-outlined">fast_forward</span>
+                </button>
+              </div>
+              <div class="media-stop-row">
+                <button class="media-btn media-stop" data-btn="STOP" aria-label="Stop">
+                  <span class="material-symbols-outlined">stop</span>
                 </button>
               </div>
             </div>
+
+            <!-- Mode TV : Numérique et Couleurs -->
+            <div id="tvMode" class="remote-mode" hidden>
+              <div class="tv-grid">
+                <button class="num-btn" data-btn="1">1</button>
+                <button class="num-btn" data-btn="2">2</button>
+                <button class="num-btn" data-btn="3">3</button>
+                <button class="num-btn" data-btn="4">4</button>
+                <button class="num-btn" data-btn="5">5</button>
+                <button class="num-btn" data-btn="6">6</button>
+                <button class="num-btn" data-btn="7">7</button>
+                <button class="num-btn" data-btn="8">8</button>
+                <button class="num-btn" data-btn="9">9</button>
+                <button class="num-btn" data-btn="LIST" style="font-size: 0.8rem">LIST</button>
+                <button class="num-btn" data-btn="0">0</button>
+                <button class="num-btn" data-btn="GUIDE" style="font-size: 0.8rem">GUIDE</button>
+              </div>
+              <div class="color-row">
+                <button class="color-btn red" data-btn="RED"></button>
+                <button class="color-btn green" data-btn="GREEN"></button>
+                <button class="color-btn yellow" data-btn="YELLOW"></button>
+                <button class="color-btn blue" data-btn="BLUE"></button>
+              </div>
+            </div>
           </section>
+
         </div>
 
         <div class="bottom-controls">
@@ -143,11 +156,7 @@
               </div>
 
               <button data-btn="MUTE" class="volch-mute" aria-label="Muet">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M11 5 6 9H3v6h3l5 4V5z"/>
-                  <line x1="23" y1="9" x2="17" y2="15"/>
-                  <line x1="17" y1="9" x2="23" y2="15"/>
-                </svg>
+                <span class="material-symbols-outlined">volume_off</span>
               </button>
 
               <div class="volch-col">
@@ -181,10 +190,7 @@
               </button>
               <button data-btn="BACK" class="quick-btn" aria-label="Retour">
                 <span class="quick-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M19 12H5"/>
-                    <path d="M11 18l-6-6 6-6"/>
-                  </svg>
+                  <span class="material-symbols-outlined">arrow_back</span>
                 </span>
                 <span class="quick-label">Retour</span>
               </button>
@@ -193,37 +199,54 @@
         </div>
       </div>
 
-      <!-- Raccourcis clavier : carte dépliable, mieux mise en forme (PC uniquement) -->
-      <details class="card shortcuts pc-only" id="shortcutsCard">
-        <summary>
-          <div class="card-head" style="margin: 0;">
-            <div style="display:flex; align-items:center; gap:10px;">
-              <span class="toggle-icon">▸</span>
-              <h2 style="margin:0;">Raccourcis clavier</h2>
-            </div>
-            <a href="#settings" class="hint" style="text-decoration:none;">Personnaliser →</a>
+      <!-- Raccourcis clavier : carte riche (PC uniquement) -->
+      <div class="card shortcuts-card pc-only" id="shortcutsCard">
+        <div class="shortcuts-header">
+          <div class="shortcuts-header-left">
+            <span class="material-symbols-outlined shortcuts-icon">keyboard</span>
+            <h2>Raccourcis clavier</h2>
           </div>
-        </summary>
-        <div id="shortcutsBody"></div>
-      </details>
+          <div class="shortcuts-header-right">
+            <a href="#settings" class="ghost shortcuts-customize-btn" style="text-decoration:none; height:32px; font-size:0.8rem;">
+              <span class="material-symbols-outlined">settings</span>
+              Personnaliser
+            </a>
+            <button class="shortcuts-toggle ghost" id="shortcutsToggle" aria-expanded="false" title="Déplier / replier">
+              <span class="material-symbols-outlined shortcuts-chevron">expand_more</span>
+            </button>
+          </div>
+        </div>
+        <div id="shortcutsBody" class="shortcuts-body" hidden></div>
+      </div>
   </main>
 
     <!-- ==================================================================== -->
     <!-- VUE APPLICATIONS                                                     -->
     <!-- ==================================================================== -->
     <main class="app-main" id="view-apps.html" hidden>
-      <div class="row" style="justify-content: space-between; width: 100%;">
-        <h1 class="view-title" style="width: auto;">Applications</h1>
-        <button id="reloadIconsBtn" type="button" class="ghost" title="Retélécharger les icônes depuis la TV">Recharger icônes</button>
+
+      <!-- Header -->
+      <div class="apps-header">
+        <h1 class="view-title" style="flex:1">Applications</h1>
+        <button id="reloadIconsBtn" type="button" class="ghost apps-reload-btn" title="Retélécharger les icônes depuis la TV">
+          <span class="material-symbols-outlined">refresh</span>
+        </button>
       </div>
-      <div class="field">
-        <input id="appsFilter" type="search" placeholder="Filtrer les applications…" autocomplete="off" />
+
+      <!-- Barre de recherche -->
+      <div class="apps-search-wrap">
+        <span class="material-symbols-outlined apps-search-icon">search</span>
+        <input id="appsFilter" type="search" class="apps-search-input" placeholder="Filtrer les applications…" autocomplete="off" />
       </div>
-      <p id="appsStatus" class="hint">Chargement des applications…</p>
+
+      <!-- Statut -->
+      <p id="appsStatus" class="apps-status hint">Chargement des applications…</p>
+
+      <!-- Grille -->
       <div id="appsGrid" class="apps-grid"></div>
-      <p class="hint">
-        Touche une tuile pour lancer l'application sur la TV. Tu es ensuite renvoyé sur la
-        télécommande pour la piloter.
+
+      <p class="hint" style="text-align:center; font-size:0.78rem;">
+        Touche une tuile pour lancer l'app · Tu es ensuite renvoyé sur la télécommande.
       </p>
     </main>
 
@@ -232,65 +255,160 @@
     <!-- ==================================================================== -->
     <main class="app-main" id="view-settings.html" hidden>
       <h1 class="view-title">Paramètres</h1>
-      <div class="card">
-        <div class="card-head">
-          <h2>Apparence</h2>
-          <div id="themeSegmented" class="segmented" role="tablist" aria-label="Thème">
-            <button type="button" data-theme="dark">Sombre</button>
-            <button type="button" data-theme="light">Clair</button>
-            <button type="button" data-theme="auto">Auto</button>
-          </div>
-        </div>
-        <p class="hint">Le thème s'applique instantanément et est mémorisé côté serveur.</p>
+
+      <!-- Onglets de navigation -->
+      <div class="settings-tabs" role="tablist" aria-label="Sections des paramètres">
+        <button class="settings-tab active" data-tab="general" role="tab" aria-selected="true">
+          <span class="material-symbols-outlined">tune</span>
+          Général
+        </button>
+        <button class="settings-tab" data-tab="mouse" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">mouse</span>
+          Souris
+        </button>
+        <button class="settings-tab pc-only" data-tab="keyboard" role="tab" aria-selected="false">
+          <span class="material-symbols-outlined">keyboard</span>
+          Clavier
+        </button>
       </div>
 
-      <div class="card">
-        <h2>Plein écran</h2>
-        <p class="hint">RePulse se lance en plein écran par défaut. C'est ici que tu peux le contrôler.</p>
-        <div class="row">
-          <button id="fsExitBtn" type="button" class="ghost">Quitter le plein écran</button>
-          <button id="fsEnterBtn" type="button">Réactiver le plein écran</button>
-        </div>
-        <p id="fsHint" class="hint"></p>
-      </div>
+      <!-- ——— Panneau Général ——— -->
+      <div class="settings-panel" id="settings-panel-general">
 
-      <div class="card">
-        <div class="card-head">
-          <h2>Connexion</h2>
-          <a href="index.html" class="hint" style="text-decoration:none;">Changer de TV →</a>
-        </div>
-        <p class="hint">TV actuellement pilotée : <strong id="settingsHost">…</strong></p>
-      </div>
-
-      <div class="card">
-        <h2>Notification à l'écran</h2>
-        <div class="field">
-          <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV"></textarea>
-          <div class="char-count"><span id="notifyCount">0</span> / 200</div>
-        </div>
-        <button id="notifyBtn" class="primary">Envoyer</button>
-        <p class="hint">Le texte apparaît en surimpression sur la TV pendant quelques secondes.</p>
-      </div>
-
-      <div class="settings-two-col">
+        <!-- Apparence -->
         <div class="card">
-          <h2>Souris</h2>
-          <p class="hint">Multiplicateur appliqué au déplacement du pointeur et au défilement.</p>
-          <div class="field">
-            <label for="msMouseSlider">Sensibilité souris (<span id="msMouseValue">1.0</span>)</label>
-            <div class="row" style="align-items: center; flex-wrap: nowrap;">
-              <button id="msMouseMinus" type="button" class="ghost">−</button>
-              <input id="msMouseSlider" type="range" style="flex: 1;" />
-              <button id="msMousePlus" type="button" class="ghost">+</button>
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">palette</span>
+            <h2>Apparence</h2>
+          </div>
+          <div class="theme-tiles" id="themeSegmented" role="radiogroup" aria-label="Thème">
+            <button class="theme-tile" data-theme="dark">
+              <span class="material-symbols-outlined">dark_mode</span>
+              Sombre
+            </button>
+            <button class="theme-tile" data-theme="light">
+              <span class="material-symbols-outlined">light_mode</span>
+              Clair
+            </button>
+            <button class="theme-tile" data-theme="auto">
+              <span class="material-symbols-outlined">brightness_auto</span>
+              Système
+            </button>
+          </div>
+        </div>
+
+        <!-- Connexion TV -->
+        <div class="card">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="material-symbols-outlined settings-icon-muted">tv</span>
+              <div>
+                <div class="settings-row-label">TV connectée</div>
+                <div class="settings-row-value" id="settingsHost">…</div>
+              </div>
+            </div>
+            <a href="index.html" class="ghost" style="text-decoration:none; flex-shrink:0;">
+              <span class="material-symbols-outlined">swap_horiz</span>
+              Changer
+            </a>
+          </div>
+          
+          <hr style="border:none; border-top:1px solid rgba(255,255,255,0.05); margin:1.5rem -1.5rem;"/>
+          
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">network_ping</span>
+            <h2>Délai vérification (Ping)</h2>
+          </div>
+          <p class="hint" style="margin-top:-0.5rem; margin-bottom:1rem; font-size:0.8rem;">
+            Temps (en secondes) entre chaque vérification de connexion.
+          </p>
+          <div class="sens-slider-row">
+            <span class="material-symbols-outlined sens-icon">timer</span>
+            <input id="pingIntervalSlider" type="range" min="1" max="60" step="1" />
+            <span class="material-symbols-outlined sens-icon">update</span>
+          </div>
+          <div class="sens-value-row">
+            <span class="hint">1s</span>
+            <span class="sens-value"><span id="pingIntervalValue">5</span>s</span>
+            <span class="hint">60s</span>
+          </div>
+        </div>
+        <!-- Plein écran -->
+        <div class="card">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="material-symbols-outlined settings-icon-muted">fullscreen</span>
+              <div>
+                <div class="settings-row-label">Plein écran</div>
+                <div class="settings-row-value" id="fsHint"></div>
+              </div>
+            </div>
+            <div class="row" style="flex-wrap:nowrap; gap:8px; flex-shrink:0;">
+              <button id="fsExitBtn" type="button" class="ghost">Quitter</button>
+              <button id="fsEnterBtn" type="button">Activer</button>
             </div>
           </div>
+        </div>
+
+        <!-- Notification TV -->
+        <div class="card">
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">notifications</span>
+            <h2>Notification TV</h2>
+          </div>
           <div class="field">
-            <label for="msScrollSlider">Sensibilité défilement (<span id="msScrollValue">0.5</span>)</label>
-            <div class="row" style="align-items: center; flex-wrap: nowrap;">
-              <button id="msScrollMinus" type="button" class="ghost">−</button>
-              <input id="msScrollSlider" type="range" style="flex: 1;" />
-              <button id="msScrollPlus" type="button" class="ghost">+</button>
-            </div>
+            <textarea id="notifyMsg" maxlength="200" placeholder="Message à afficher sur la TV…"></textarea>
+            <div class="char-count"><span id="notifyCount">0</span> / 200</div>
+          </div>
+          <button id="notifyBtn" class="primary" style="align-self:flex-start">
+            <span class="material-symbols-outlined">send</span>
+            Envoyer
+          </button>
+        </div>
+      </div>
+
+      <!-- ——— Panneau Souris ——— -->
+      <div class="settings-panel" id="settings-panel-mouse" hidden>
+
+        <div class="card">
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">ads_click</span>
+            <h2>Pointeur</h2>
+          </div>
+          <div class="sens-slider-row">
+            <span class="material-symbols-outlined sens-icon">keyboard_arrow_left</span>
+            <input id="msMouseSlider" type="range" />
+            <span class="material-symbols-outlined sens-icon">keyboard_arrow_right</span>
+          </div>
+          <div class="sens-value-row">
+            <span class="hint">Lent</span>
+            <span class="sens-value" id="msMouseValue">1.0</span>
+            <span class="hint">Rapide</span>
+          </div>
+          <div class="sens-btns">
+            <button id="msMouseMinus" type="button" class="ghost">−</button>
+            <button id="msMousePlus" type="button" class="ghost">+</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">swap_vert</span>
+            <h2>Défilement</h2>
+          </div>
+          <div class="sens-slider-row">
+            <span class="material-symbols-outlined sens-icon">keyboard_arrow_left</span>
+            <input id="msScrollSlider" type="range" />
+            <span class="material-symbols-outlined sens-icon">keyboard_arrow_right</span>
+          </div>
+          <div class="sens-value-row">
+            <span class="hint">Lent</span>
+            <span class="sens-value" id="msScrollValue">0.5</span>
+            <span class="hint">Rapide</span>
+          </div>
+          <div class="sens-btns">
+            <button id="msScrollMinus" type="button" class="ghost">−</button>
+            <button id="msScrollPlus" type="button" class="ghost">+</button>
           </div>
           <label class="switch">
             <input id="msScrollInvert" type="checkbox" />
@@ -299,43 +417,53 @@
           </label>
           <p id="msHint" class="hint"></p>
         </div>
+      </div>
 
-        <div class="card pc-only">
-          <h2>Touches — nouveau mapping</h2>
-          <p class="hint">Associe une touche (ou combinaison) à un bouton de la TV.</p>
-          <div class="row" style="justify-content: space-between; width: 100%; flex-wrap: nowrap;">
-            <div class="field" style="flex: 1;">
-              <label for="kbKey">Touche capturée</label>
-              <input id="kbKey" type="text" placeholder="Clique sur Capturer puis appuie sur une touche" readonly />
-            </div>
-            <button id="kbCapture" type="button">Capturer</button>
+      <!-- ——— Panneau Clavier (PC only) ——— -->
+      <div class="settings-panel" id="settings-panel-keyboard" hidden>
+
+        <div class="card">
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">add_circle</span>
+            <h2>Nouveau mapping</h2>
           </div>
+          <p class="hint">Associe une touche (ou combinaison) à un bouton de la TV.</p>
+
+          <button id="kbCapture" type="button" class="kb-capture-btn">
+            <span class="material-symbols-outlined">keyboard</span>
+            <span id="kbCaptureLabel">Capturer une touche…</span>
+          </button>
+          <div id="kbKeyDisplay" class="kb-key-display" aria-live="polite"></div>
+          <input id="kbKey" type="hidden" />
+
           <div class="field">
-            <label for="kbAction">Action (bouton TV)</label>
+            <label for="kbAction">Action TV</label>
             <select id="kbAction"></select>
           </div>
-          <div class="field" id="kbCustomWrap" style="display: none;">
+          <div class="field" id="kbCustomWrap" style="display:none">
             <label for="kbCustom">Nom du bouton personnalisé</label>
             <input id="kbCustom" type="text" placeholder="ex: GUIDE, NETFLIX…" />
           </div>
           <div class="row">
-            <button id="kbSave" class="primary" type="button">Enregistrer</button>
+            <button id="kbSave" class="primary" type="button">
+              <span class="material-symbols-outlined">save</span>
+              Enregistrer
+            </button>
             <button id="kbReset" class="ghost" type="button">Vider</button>
           </div>
           <p id="kbFormHint" class="hint"></p>
         </div>
+
+        <div class="card">
+          <div class="settings-section-head">
+            <span class="material-symbols-outlined settings-icon-accent">list_alt</span>
+            <h2>Mappings enregistrés</h2>
+          </div>
+          <div id="kbBindingsList" class="kb-bindings-list"></div>
+          <p id="kbEmpty" class="hint">Aucun mapping pour l'instant.</p>
+        </div>
       </div>
 
-      <div class="card pc-only">
-        <h2>Mappings enregistrés</h2>
-        <div class="kb-table-wrap">
-          <table id="kbTable" class="kb-table">
-            <thead><tr><th>Touche</th><th>Action</th><th></th></tr></thead>
-            <tbody id="kbTableBody"></tbody>
-          </table>
-        </div>
-        <p id="kbEmpty" class="hint">Aucun mapping pour l'instant.</p>
-      </div>
     </main>
   </div>
 

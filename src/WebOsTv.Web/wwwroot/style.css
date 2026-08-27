@@ -11,33 +11,53 @@
 
 :root {
   color-scheme: dark;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 16px;
-  --r-xl: 22px;
-  --pad: clamp(16px, 4vw, 32px);
-  --gap: 16px;
+
+  /* ── Rayon de bordure ── */
+  --r-sm:   8px;
+  --r-md:   10px;
+  --r-lg:   16px;
+  --r-xl:   22px;
+  --r-pill: 999px;   /* cercles, chips, toggles */
+  --r-icon: 18px;    /* icônes d'app (tuiles) */
+
+  /* ── Espacement ── */
+  --pad:    clamp(16px, 4cqw, 32px);
+  --gap:    16px;
+  --gap-xs: 8px;
+  --gap-sm: 12px;
+
+  /* ── Typographie (échelle à 3 niveaux) ── */
+  --fs-xs:  0.72rem;   /* labels, kbd, hints secondaires */
+  --fs-sm:  0.82rem;   /* hints, meta, statuts */
+  --fs-md:  0.92rem;   /* corps, labels principaux */
+
+  /* ── Hauteurs de boutons ── */
+  --btn-h:  44px;   /* bouton standard */
+  --btn-sm: 34px;   /* bouton compact (header, chips) */
+  --btn-xs: 28px;   /* bouton très petit (ops, chips-ops) */
+
+  /* ── Ombres ── */
   --shadow-sm: 0 1px 2px rgba(0,0,0,0.25);
   --shadow-md: 0 6px 24px rgba(0,0,0,0.35);
+
+  /* ── Transitions ── */
   --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-med: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-med:  220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ── Shell ── */
   --sidebar-width: 240px;
   --tabbar-height: 64px;
 
-  /* Tailles fluides : ces contrôles s'adaptent en continu à la largeur ET à
-     la hauteur réelles (vw/vh) plutôt que de sauter entre valeurs fixes à
-     quelques seuils — ça couvre aussi bien un pli fermé (~280px) qu'un
-     téléphone en paysage bas (~350px de haut) ou un écran 4K, sans qu'il
-     faille une règle par taille "connue". */
-  --view-title-fs: clamp(1rem, 0.75rem + 1.4vw, 1.5rem);
-  --home-btn-h: clamp(36px, min(9vh, 13vw), 56px);
-  --remote-btn: clamp(44px, min(17vh, 20vw), 84px);
-  --remote-btn-ls: var(--remote-btn); /* surchargé en paysage mobile */
-  --quick-btn-h: clamp(40px, min(9vh, 16vw), 64px);
-  --pill-w-touch: clamp(64px, 20vw, 100px);
-  --pill-w-desktop: clamp(140px, 11vw, 180px);
-  --pill-btn-h: clamp(46px, min(10vh, 18vw), 84px);
-  --tile-icon: clamp(48px, min(18vh, 17vw), 84px);
+  /* ── Contrôles fluides (D-pad, pilules, tuiles) ── */
+  --view-title-fs:  clamp(1rem, 0.75rem + 1.4cqw, 1.5rem);
+  --home-btn-h:     clamp(36px, min(9vh, 13cqw), 56px);
+  --remote-btn:     clamp(44px, min(17vh, 20cqw), 84px);
+  --remote-btn-ls:  var(--remote-btn);
+  --quick-btn-h:    clamp(40px, min(9vh, 16cqw), 64px);
+  --pill-w-touch:   clamp(64px, 20cqw, 100px);
+  --pill-w-desktop: clamp(140px, 11cqw, 180px);
+  --pill-btn-h:     clamp(46px, min(10vh, 18cqw), 84px);
+  --tile-icon:      clamp(48px, min(18vh, 17cqw), 84px);
 }
 
 /* Thème sombre — défaut (appliqué au 1er rendu par le snippet inline en <head>) */
@@ -105,10 +125,25 @@
 
 /* ---------- Base ------------------------------------------------------- */
 
-* { box-sizing: border-box; }
+* { 
+  box-sizing: border-box; 
+  -webkit-user-select: none;
+  user-select: none;
+}
+input, textarea {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
 html, body { height: 100%; }
 html { overflow-x: hidden; }
-img, svg { max-width: 100%; }
+img, svg, .material-symbols-outlined { max-width: 100%; }
+/* Alignement vertical des icônes Material dans les boutons ET liens avec texte */
+button .material-symbols-outlined,
+a .material-symbols-outlined {
+  vertical-align: middle;
+  line-height: 1;
+  flex-shrink: 0;
+}
 
 body {
   overflow-x: hidden;
@@ -127,6 +162,23 @@ h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
 h1 { font-size: 1.5rem; font-weight: 600; }
 h2 { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
 p { margin: 0; }
+
+/* ---------- Personnalisation Scrollbar ---------------------------------- */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--r-md);
+  border: 3px solid var(--bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+}
 
 :where(button, input, textarea, a, select):focus-visible {
   outline: 2px solid var(--accent);
@@ -152,8 +204,8 @@ textarea { resize: vertical; min-height: 72px; }
 button {
   cursor: pointer;
   padding: 0 16px;
-  height: 44px;
-  min-width: 44px;
+  height: var(--btn-h);
+  min-width: var(--btn-h);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -164,7 +216,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--gap-xs);
   white-space: nowrap;
 }
 button:hover { background: var(--surface-2); border-color: var(--border-strong); }
@@ -174,14 +226,23 @@ button.primary {
   background: var(--accent-strong);
   border-color: var(--accent-strong);
   color: var(--accent-ink);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent-strong) 40%, transparent);
 }
 button.primary:hover { background: var(--accent); border-color: var(--accent); }
-button.ghost { border-color: transparent; background: transparent; }
-button.ghost:hover { background: var(--surface-2); }
-button.pressed, button.pressed:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
+button.ghost,
+a.ghost  { border-color: transparent; background: transparent; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+button.ghost:hover,
+a.ghost:hover { background: var(--surface-2); }
+
+/* Toggles et boutons pressés (ex: Activer la souris) - Soft Accent unifié */
+button.pressed {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+button.pressed:hover {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 /* ---------- Loader plein écran ---------------------------------------- */
@@ -243,9 +304,10 @@ button.pressed, button.pressed:hover {
   color: var(--text);
 }
 .nav-toggle-btn:hover { background: var(--surface-2); }
-.nav-toggle-btn svg { width: 20px; height: 20px; }
+.nav-toggle-btn .material-symbols-outlined { font-size: 20px; }
 
 .app-main {
+  container-type: inline-size;
   flex: 1;
   padding: 20px var(--pad);
   display: flex; flex-direction: column;
@@ -280,7 +342,7 @@ button.pressed, button.pressed:hover {
   font-size: 0.74rem; font-weight: 500; letter-spacing: 0.02em;
   transition: color var(--transition-fast), background var(--transition-fast);
 }
-.app-tabbar a svg { width: 24px; height: 24px; stroke-width: 2; }
+.app-tabbar a .material-symbols-outlined { font-size: 24px; }
 .app-tabbar a:hover { color: var(--text); background: var(--surface-2); }
 .app-tabbar a.active { color: var(--accent); }
 .app-tabbar a.active::after {
@@ -336,8 +398,11 @@ button.pressed, button.pressed:hover {
     font-size: 0.9rem;
     gap: 12px;
   }
-  .app-tabbar a svg { width: 20px; height: 20px; }
-  .app-tabbar a.active { background: var(--accent-strong); color: var(--accent-ink); }
+  .app-tabbar a .material-symbols-outlined { font-size: 20px; }
+  .app-tabbar a.active {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+  }
   .app-tabbar a.active::after { display: none; }
   .app-tabbar .sidebar-status {
     margin-top: auto;
@@ -418,7 +483,7 @@ button.pressed, button.pressed:hover {
   box-shadow: var(--shadow-sm);
   animation: card-in 320ms ease-out both;
 }
-.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
@@ -478,21 +543,219 @@ button.pressed, button.pressed:hover {
   color: var(--text);
 }
 
-/* ---------- Connexion (index) ----------------------------------------- */
+/* ---------- Page Connexion (index.html) --------------------------------- */
 
-.hero { display: flex; flex-direction: column; gap: 4px; padding: 8px 0 4px; }
-.hero small { color: var(--text-muted); font-size: 0.85rem; }
-.tv-chip {
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.85rem;
+.connect-main {
+  max-width: 480px;
+  margin: 0 auto;
+  justify-content: center;
+  min-height: 100dvh;
+  padding-top: 32px;
+  padding-bottom: 32px;
 }
-.tv-chip.selected { background: var(--accent-strong); color: var(--accent-ink); border-color: var(--accent-strong); }
+
+/* Hero logo */
+.connect-hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 0 4px;
+}
+.connect-logo {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--accent-strong);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--accent-strong) 45%, transparent);
+}
+.connect-logo-icon {
+  font-size: 28px;
+  color: var(--accent-ink);
+}
+.connect-hero-text h1 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.connect-hero-text p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+/* Étapes */
+.connect-step-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.connect-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: var(--accent-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.connect-step-label {
+  font-weight: 700;
+  font-size: 1rem;
+}
+.connect-step-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* TV chips (résultats découverte) */
+.tv-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tv-results:empty { display: none; }
+.tv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--gap-xs);
+  height: var(--btn-sm);
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+.tv-chip::before {
+  content: '';
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+  flex-shrink: 0;
+}
+.tv-chip.online::before { background: var(--success); box-shadow: 0 0 6px var(--success); }
+.tv-chip.selected {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.tv-chip:hover:not(.selected) { border-color: var(--border-strong); background: var(--surface-3); }
 #discoverBtn.loading { opacity: 0.5; pointer-events: none; }
-#tvResults:empty { display: none; }
+
+/* Bandeau info appairage */
+.connect-info-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+}
+.connect-info-icon {
+  font-size: 20px;
+  color: var(--accent);
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.connect-info-banner p {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ---------- Vue Applications ------------------------------------------- */
+
+.apps-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+.apps-reload-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-md);
+  flex-shrink: 0;
+}
+.apps-reload-btn .material-symbols-outlined { font-size: 20px; }
+.apps-reload-btn:disabled .material-symbols-outlined {
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.apps-search-wrap {
+  position: relative;
+  width: 100%;
+}
+.apps-search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.apps-search-input {
+  width: 100%;
+  padding-left: 44px;
+}
+
+.apps-status {
+  text-align: center;
+  font-size: 0.82rem;
+}
+
+/* Tuiles apps enrichies */
+.app-tile:hover {
+  background: var(--surface);
+  transform: translateY(-3px);
+}
+.app-tile:hover img,
+.app-tile:hover .app-icon-fallback {
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* State launching : spinner animé par-dessus l'icône */
+.app-tile.launching {
+  opacity: 1;
+  pointer-events: none;
+}
+.app-tile.launching img,
+.app-tile.launching .app-icon-fallback {
+  opacity: 0.4;
+  filter: blur(1px);
+}
+.app-tile.launching::after {
+  content: '';
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  top: calc(var(--tile-icon) / 2 - 14px + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+}
+.app-tile { position: relative; }
+
+
 
 /* ---------- Vue Télécommande ------------------------------------------ */
 
@@ -516,12 +779,12 @@ button.pressed, button.pressed:hover {
   box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-strong) 40%, transparent);
 }
 .home-btn:hover { background: var(--accent); border-color: var(--accent); transform: scale(1.05); }
-.home-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
+.home-btn .material-symbols-outlined { font-size: 22px; flex-shrink: 0; }
 
 /* D-pad façon vraie télécommande : touches carrées-arrondies bien séparées
    (pas un cercle plein tangent) pour que chaque touche soit reconnaissable
    au doigt sans viser le centre, avec un retour "pressé" tactile. */
-.remote-wrap { display: flex; justify-content: center; padding: 8px 0; }
+.remote-wrap { display: flex; justify-content: center; align-items: center; flex: 1; padding: 8px 0; }
 .remote {
   display: grid;
   grid-template-columns: repeat(3, var(--remote-btn));
@@ -537,7 +800,7 @@ button.pressed, button.pressed:hover {
   border-color: transparent;
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
-.remote button svg { width: 40%; height: 40%; }
+.remote button .material-symbols-outlined { font-size: clamp(24px, 8cqw, 36px); }
 .remote button:hover { background: var(--surface-3); }
 .remote button:active { transform: scale(0.94); background: var(--border-strong); }
 .remote .center {
@@ -587,7 +850,85 @@ button.pressed, button.pressed:hover {
   background: var(--surface-2);
   margin-bottom: 8px;
 }
-.quick-btn .quick-icon svg { width: 50%; height: 50%; }
+
+/* Mode TV : Pavé numérique & Couleurs */
+.tv-grid {
+  display: grid;
+  grid-template-columns: repeat(3, var(--remote-btn));
+  gap: clamp(8px, 2.5vw, 16px);
+  justify-content: center;
+  padding: 8px 0;
+}
+.num-btn {
+  width: var(--remote-btn);
+  height: var(--remote-btn);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  border: none;
+  font-size: 1.1rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+.num-btn:hover { background: var(--surface-3); }
+.num-btn:active { transform: scale(0.94); background: var(--border-strong); }
+
+.color-row {
+  display: flex;
+  gap: clamp(8px, 2.5vw, 16px);
+  justify-content: center;
+  margin-top: 16px;
+  padding-bottom: 8px;
+}
+.color-btn {
+  width: clamp(40px, 12vw, 56px);
+  height: 24px;
+  border-radius: 12px;
+  border: none;
+  transition: filter 0.2s, transform 0.2s;
+}
+.color-btn.red { background: #e53935; }
+.color-btn.green { background: #43a047; }
+.color-btn.yellow { background: #fdd835; }
+.color-btn.blue { background: #1e88e5; }
+.color-btn:hover { filter: brightness(1.2); }
+.color-btn:active { transform: scale(0.94); }
+
+/* Boutons Favoris Rapides */
+.quick-favorites {
+  display: flex;
+  justify-content: space-evenly;
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.quick-fav-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+  padding: 0;
+}
+.quick-fav-btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+.quick-fav-btn:active { transform: scale(0.94); }
+.quick-fav-btn img {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+}
+.quick-fav-btn .material-symbols-outlined {
+  font-size: 24px;
+}
+.quick-btn .quick-icon .material-symbols-outlined { font-size: clamp(20px, 6cqw, 28px); }
 .quick-label { font-size: 0.85rem; font-weight: 600; }
 
 @media (pointer: fine) and (hover: hover) {
@@ -608,7 +949,7 @@ button.pressed, button.pressed:hover {
   width: 100%;
   max-width: 110px;
   flex: 1;
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface-2);
@@ -639,18 +980,15 @@ button.pressed, button.pressed:hover {
   border-radius: 50%;
   align-self: center;
 }
-.volch-mute svg { width: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); height: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); }
-.volch-mute.pressed svg { color: var(--accent-ink); }
+.volch-mute .material-symbols-outlined { width: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); height: clamp(16px, calc(var(--pill-btn-h) * 0.35), 28px); }
+.volch-mute.pressed .material-symbols-outlined { color: var(--accent-ink); }
 
-/* En PC, les pilules Volume/Chaîne ont largement la place de s'étaler :
-/* En PC, les pilules Volume/Chaîne ont largement la place d's'étaler :
-   on remplace le simple +/− par un libellé complet pour occuper l'espace
-   plutôt que de laisser un vide entre les deux touches. */
+/* En PC, les pilules Volume/Chaîne n'affichent que le symbole +/− — plus épuré */
 @media (pointer: fine) and (hover: hover) {
   .volch-pill { width: var(--pill-w-desktop); border-radius: var(--r-xl); }
-  .volch-pill button { gap: 10px; font-size: 1.3rem; font-weight: 600; }
-  .volch-sym { font-size: 1.6rem; line-height: 1; }
-  .volch-name { display: inline; font-size: 0.95rem; }
+  .volch-pill button { gap: 6px; font-size: 1.8rem; font-weight: 600; justify-content: center; }
+  .volch-sym { font-size: 1.8rem; line-height: 1; }
+  .volch-name { display: none; }  /* icône seule — plus épuré */
 }
 
 /* Colonne principale (pilotage + retour/paramètres) et colonne latérale
@@ -727,9 +1065,9 @@ button.pressed, button.pressed:hover {
 @media (pointer: coarse) and (min-width: 700px) {
   .app-main { max-width: 900px; }
   .volch-pill { width: var(--pill-w-desktop); border-radius: var(--r-xl); }
-  .volch-pill button { gap: 10px; font-size: 1.3rem; font-weight: 600; }
-  .volch-sym { font-size: 1.6rem; line-height: 1; }
-  .volch-name { display: inline; font-size: 0.95rem; }
+  .volch-pill button { gap: 6px; font-size: 1.8rem; font-weight: 600; justify-content: center; }
+  .volch-sym { font-size: 1.8rem; line-height: 1; }
+  .volch-name { display: none; } /* icône seule sur tablette aussi */
 }
 @media (pointer: coarse) and (min-width: 640px) {
   .remote-columns {
@@ -806,7 +1144,7 @@ button.pressed, button.pressed:hover {
     padding: 5px 2px; font-size: 0.55rem;
     border-radius: var(--r-md);
   }
-  .app-tabbar a svg { width: 16px; height: 16px; }
+  .app-tabbar a .material-symbols-outlined { font-size: 16px; }
   .app-tabbar a.active { background: var(--surface-2); }
   .app-tabbar a.active::after { display: none; }
 
@@ -919,7 +1257,7 @@ button.pressed, button.pressed:hover {
     width:  clamp(40px, 14vh, 52px);
     height: clamp(40px, 14vh, 52px);
   }
-  .volch-mute svg {
+  .volch-mute .material-symbols-outlined {
     width:  clamp(18px, 5vh, 24px);
     height: clamp(18px, 5vh, 24px);
   }
@@ -969,7 +1307,7 @@ button.pressed, button.pressed:hover {
 
   /* D-pad parfaitement centré */
   .remote-wrap {
-    flex: 0 0 auto;
+    flex: 1;
     padding: 0;
   }
   .remote {
@@ -997,8 +1335,17 @@ button.pressed, button.pressed:hover {
 }
 
 /* Carte unique Télécommande/Souris : chaque mode est un panneau en colonne */
-.remote-mode { display: flex; flex-direction: column; gap: 16px; }
+.remote-mode { display: flex; flex-direction: column; gap: 16px; flex: 1; }
 .remote-mode[hidden] { display: none; }
+
+@keyframes mode-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.remote-mode:not([hidden]) {
+  animation: mode-in 250ms var(--transition-med) both;
+}
+
 
 /* Contenu propre à un type d'appareil : Pointer Lock/raccourcis clavier
    n'existent que sur PC, le pavé tactile est le mode principal sur mobile. */
@@ -1009,7 +1356,7 @@ button.pressed, button.pressed:hover {
   .pc-only { display: block; }
   .row.pc-only { display: flex; }
   .hint-shortcut.pc-only { display: inline-flex; }
-  .mouse-surface { height: 180px; }
+  .mouse-surface { height: 100px; }
 }
 
 /* ---------- Contrôle souris ------------------------------------------- */
@@ -1068,7 +1415,7 @@ button.pressed, button.pressed:hover {
   color: var(--accent-ink);
 }
 .mouse-click-btn:hover { background: var(--accent); border-color: var(--accent); }
-.mouse-click-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.mouse-click-btn .material-symbols-outlined { font-size: 18px; flex-shrink: 0; }
 .mouse-click-btn.pressed { transform: scale(0.97); }
 .scroll-rail {
   position: absolute;
@@ -1083,58 +1430,120 @@ button.pressed, button.pressed:hover {
 .scroll-rail-right { right: 6px; }
 .scroll-rail.active { background: color-mix(in srgb, var(--accent) 30%, transparent); }
 
-/* ---------- Carte Raccourcis clavier (refonte) ------------------------ */
+/* ---------- Raccourcis clavier (refonte) -------------------------------- */
 
-.shortcuts {
-  border-radius: var(--r-lg);
+.shortcuts-card { gap: 0; }
+
+/* Header toujours visible */
+.shortcuts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
-.shortcuts .card-head { align-items: center; }
-.shortcuts summary { list-style: none; cursor: pointer; }
-.shortcuts summary::-webkit-details-marker { display: none; }
-.shortcuts .toggle-icon {
-  display: inline-block;
+.shortcuts-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Neutralise le margin par défaut du h2 dans le header raccourcis */
+.shortcuts-header-left h2,
+.shortcuts-section-head h2,
+.settings-section-head h2 { margin: 0; }
+.shortcuts-icon { font-size: 22px; color: var(--accent); flex-shrink: 0; }
+
+.shortcuts-header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-xs);
+}
+.shortcuts-customize-btn { height: var(--btn-sm); font-size: var(--fs-sm); }
+
+.shortcuts-toggle {
+  width: var(--btn-sm);
+  height: var(--btn-sm);
+  padding: 0;
+  border-radius: var(--r-md);
+  flex-shrink: 0;
+}
+.shortcuts-chevron {
+  font-size: 20px;
   transition: transform var(--transition-fast);
+  display: block;
 }
-.shortcuts[open] .toggle-icon { transform: rotate(90deg); }
+.shortcuts-toggle[aria-expanded="true"] .shortcuts-chevron { transform: rotate(180deg); }
 
-.shortcut-group {
-  display: flex; flex-direction: column; gap: 6px;
-  padding-top: 12px;
+/* Corps dépliable */
+.shortcuts-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  margin-top: 16px;
+  animation: mode-in 200ms ease-out both;
+}
+.shortcuts-body[hidden] { display: none; }
+
+/* Groupes */
+.shortcut-group { display: flex; flex-direction: column; gap: 8px; }
+.shortcut-group-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.shortcut-group-icon {
+  font-size: 16px;
+  color: var(--accent);
 }
 .shortcut-group h3 {
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.7rem;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.1em;
   color: var(--text-muted);
-  margin: 4px 0 6px;
+}
+
+/* Rangées en grille 2 colonnes */
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 16px;
+}
+@media (max-width: 720px) {
+  .shortcuts-grid { grid-template-columns: 1fr; }
 }
 .shortcut-row {
-  display: grid;
-  grid-template-columns: minmax(0, auto) 1fr;
-  gap: 14px;
+  display: flex;
   align-items: center;
-  padding: 6px 0;
-  border-top: 1px dashed var(--border);
-  font-size: 0.85rem;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: background var(--transition-fast);
 }
-.shortcut-row:first-of-type { border-top: none; }
-.shortcut-row .keys { display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.shortcut-row:hover { background: var(--surface-3); }
+.shortcut-row .keys { display: inline-flex; gap: 4px; align-items: center; flex-shrink: 0; }
 .shortcut-row .plus { color: var(--text-dim); font-size: 0.7rem; }
-.shortcut-row .action { color: var(--text-muted); }
+.shortcut-row .action { font-size: 0.78rem; color: var(--text-muted); text-align: right; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
 
 kbd {
   display: inline-flex; align-items: center; justify-content: center;
   min-width: 26px; height: 26px;
   padding: 0 8px;
   font-family: ui-monospace, "SF Mono", monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--text);
   background: var(--surface-2);
   border: 1px solid var(--border-strong);
   border-bottom-width: 2px;
-  border-radius: 6px;
-  box-shadow: 0 1px 0 rgba(0,0,0,0.15);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-sm);
 }
 
 /* Rappel raccourci sous un bouton */
@@ -1167,7 +1576,7 @@ kbd {
 .app-tile img,
 .app-tile .app-icon-fallback {
   width: var(--tile-icon); height: var(--tile-icon);
-  border-radius: 18px;
+  border-radius: var(--r-icon);
   background: var(--surface);
   border: 1px solid var(--border);
   object-fit: cover;
@@ -1181,13 +1590,11 @@ kbd {
   background: var(--surface-2);
 }
 .app-tile span {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--text);
   max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.app-tile.launching { opacity: 0.4; pointer-events: none; }
-
 /* Squelettes (chargement) */
 .skeleton {
   background: var(--skeleton);
@@ -1200,26 +1607,46 @@ kbd {
   100% { background-position: -100% 0; }
 }
 .app-tile.skeleton-tile { pointer-events: none; }
-.app-tile.skeleton-tile .skeleton-icon { width: var(--tile-icon); height: var(--tile-icon); border-radius: 18px; }
+.app-tile.skeleton-tile .skeleton-icon { width: var(--tile-icon); height: var(--tile-icon); border-radius: var(--r-icon); }
 .app-tile.skeleton-tile .skeleton-label { width: 60%; height: 10px; margin-top: 2px; }
-.skeleton-line { height: 14px; border-radius: 6px; }
+.skeleton-line { height: 14px; border-radius: var(--r-sm); }
 .skeleton-block { height: 120px; border-radius: var(--r-lg); }
 
 /* ---------- Contrôles de Lecture (Média) repensés ------------------------------ */
-.media-controls {
+
+/* Conteneur global : aligne les boutons principaux en ligne puis le Stop en dessous.
+   IMPORTANT : on cible :not([hidden]) pour ne pas écraser l'attribut hidden géré par JS */
+#mediaMode:not([hidden]) {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 20px;
-  width: 100%;
-  height: 100%;
+  gap: 16px;
+  padding: 12px 0;
 }
+
+.media-controls {
+  display: flex;
+  flex-direction: row;        /* ← horizontal : ◀◀  ▶  ▶▶ */
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 4cqw, 32px);
+  width: 100%;
+}
+
+/* Ligne du bas : Stop centré exactement comme le bouton DOWN du D-pad */
+.media-stop-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+/* Le cluster central (play/pause) — garde la même logique mais s'intègre dans la row */
 .media-center-cluster {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
 }
 .media-btn {
   display: flex;
@@ -1234,7 +1661,7 @@ kbd {
   transition: all var(--transition-fast);
   padding: 0;
 }
-.media-btn svg { width: 45%; height: 45%; }
+.media-btn .material-symbols-outlined { font-size: clamp(24px, 7cqw, 32px); }
 .media-btn:hover { background: var(--surface-3); transform: scale(1.05); }
 .media-btn:active { background: var(--border-strong); transform: scale(0.95); }
 
@@ -1246,7 +1673,7 @@ kbd {
   color: var(--accent-ink);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--accent-strong) 40%, transparent);
 }
-.media-btn.media-play svg { width: 50%; height: 50%; }
+.media-btn.media-play .material-symbols-outlined { font-size: clamp(28px, 8cqw, 38px); }
 .media-btn.media-play:hover { background: var(--accent); }
 
 /* Pause */
@@ -1260,10 +1687,10 @@ kbd {
 .media-btn.media-stop {
   width: clamp(56px, 14vw, 70px);
   height: clamp(56px, 14vw, 70px);
-  background: color-mix(in srgb, red 15%, var(--surface-2));
-  color: #ff6b6b;
+  background: color-mix(in srgb, var(--danger) 15%, var(--surface-2));
+  color: var(--danger);
 }
-.media-btn.media-stop:hover { background: color-mix(in srgb, red 25%, var(--surface-2)); }
+.media-btn.media-stop:hover { background: color-mix(in srgb, var(--danger) 25%, var(--surface-2)); }
 .char-count { font-size: 0.75rem; color: var(--text-muted); text-align: right; }
 
 /* ---------- Vue Paramètres : sélecteur segmenté (thème) --------------- */
@@ -1272,52 +1699,241 @@ kbd {
   display: inline-flex;
   padding: 3px;
   background: var(--surface-2);
-  border-radius: 999px;
+  border-radius: var(--r-pill);
   border: 1px solid var(--border);
   gap: 2px;
 }
 .segmented button {
-  height: 34px;
+  height: var(--btn-sm);
   padding: 0 14px;
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: 999px;
-  font-size: 0.82rem;
+  border-radius: var(--r-pill);
+  font-size: var(--fs-sm);
   font-weight: 500;
   min-width: 0;
 }
 .segmented button:hover { background: transparent; color: var(--text); }
 .segmented button.active {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+  box-shadow: none;
+}
+
+/* ---------- Paramètres : onglets --------------------------------------- */
+
+.settings-tabs {
+  display: flex;
+  gap: 4px;
   background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 6px;
+}
+.settings-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 68px;
+  border: none;
+  background: transparent;
+  border-radius: var(--r-md);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+.settings-tab .material-symbols-outlined { font-size: 22px; }
+.settings-tab:hover:not(.active) { background: var(--surface-2); color: var(--text); }
+.settings-tab.active {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+.settings-tab[hidden] { display: none; }
+
+.settings-panel[hidden] { display: none; }
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: mode-in 220ms ease-out both;
+}
+
+/* ---------- Paramètres : icônes de section ----------------------------- */
+
+.settings-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.settings-icon-accent { font-size: 22px; color: var(--accent); flex-shrink: 0; }
+.settings-icon-muted  { font-size: 22px; color: var(--text-muted); flex-shrink: 0; }
+
+/* ---------- Paramètres : ligne (connexion, plein écran) ---------------- */
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-row-info {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.settings-row-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.settings-row-value {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---------- Paramètres : tuiles de thème ------------------------------- */
+
+.theme-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.theme-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px 12px;
+  border-radius: var(--r-lg);
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  height: 96px;
+  transition: all var(--transition-fast);
+}
+.theme-tile .material-symbols-outlined { font-size: 26px; }
+.theme-tile:hover:not(.active) { border-color: var(--border-strong); color: var(--text); background: var(--surface-3); transform: none; }
+.theme-tile.active {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+/* ---------- Paramètres : sliders de sensibilité ------------------------ */
+
+.sens-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sens-slider-row input[type="range"] { flex: 1; }
+.sens-icon { font-size: 20px; color: var(--text-muted); flex-shrink: 0; }
+
+.sens-value-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+.sens-value {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+
+.sens-btns {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+.sens-btns button { flex: 1; max-width: 80px; font-size: 1.1rem; }
+
+/* ---------- Paramètres : mapping clavier ------------------------------- */
+
+.kb-capture-btn {
+  width: 100%;
+  height: 56px;
+  border: 2px dashed var(--border-strong);
+  background: var(--surface-2);
+  border-radius: var(--r-lg);
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+  gap: 10px;
+  transition: all var(--transition-fast);
+}
+.kb-capture-btn:hover { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--surface-2)); }
+.kb-capture-btn.capturing { border-color: var(--accent); border-style: solid; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface-2)); animation: loader-pulse 1s ease-in-out infinite; }
+
+.kb-key-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+}
+.kb-key-display:not(:empty) { min-height: 36px; margin-top: 4px; }
+.kb-key-display kbd {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  font-family: ui-monospace, monospace;
+  font-size: 0.9rem;
+  font-weight: 600;
   color: var(--text);
-  box-shadow: var(--shadow-sm);
-}
-:root[data-theme="dark"] .segmented button.active { background: var(--surface-3); color: var(--text); }
-
-/* Layout PC : Paramètres en 2 colonnes */
-@media (pointer: fine) and (hover: hover) {
-  .settings-two-col {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: start;
-  }
-  .settings-two-col > * { min-width: 0; }
+  box-shadow: 0 2px 0 var(--border-strong);
 }
 
-/* ---------- Table de touches ------------------------------------------ */
-
-.kb-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-.kb-table th {
-  text-align: left; padding: 8px 6px;
-  font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;
-  color: var(--text-muted); border-bottom: 1px solid var(--border);
+/* Chips de mappings enregistrés */
+.kb-bindings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.kb-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); }
-.kb-table td button { height: 32px; padding: 0 10px; font-size: 0.75rem; margin-right: 4px; }
-.kb-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.kb-table-wrap .kb-table { min-width: 420px; }
+.kb-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  transition: background var(--transition-fast);
+}
+.kb-chip:hover { background: var(--surface-3); }
+.kb-chip-key {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--r-sm);
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  font-family: ui-monospace, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+.kb-chip-arrow { color: var(--text-dim); font-size: 0.9rem; }
+.kb-chip-action { flex: 1; font-size: 0.88rem; font-weight: 500; color: var(--text); }
+.kb-chip-ops { display: flex; gap: 4px; flex-shrink: 0; }
+.kb-chip-ops button { height: var(--btn-xs); padding: 0 var(--gap-xs); font-size: var(--fs-xs); }
+
 
 /* ---------- Petits écrans : espacement uniquement -----------------------
    Les TAILLES des contrôles (D-pad, icônes, pilules...) viennent déjà des

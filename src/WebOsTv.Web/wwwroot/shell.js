@@ -9,17 +9,17 @@ const NAV_ITEMS = [
 ];
 
 function iconRemote() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="12" cy="8" r="1.4"/><path d="M9 14h6M9 17h3"/></svg>';
+  return '<span class="material-symbols-outlined">remote_gen</span>';
 }
 function iconApps() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+  return '<span class="material-symbols-outlined">apps</span>';
 }
 function iconSettings() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+  return '<span class="material-symbols-outlined">settings</span>';
 }
 
 function iconMenu() {
-  return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+  return '<span class="material-symbols-outlined">menu</span>';
 }
 
 function currentView() {
@@ -64,12 +64,51 @@ function renderTopbar() {
     const brand = document.createElement('div');
     brand.className = 'brand';
     brand.textContent = 'RePulse';
+
+    const statusContainer = document.createElement('div');
+    statusContainer.style.display = 'flex';
+    statusContainer.style.alignItems = 'center';
+
+    const reconnectBtn = document.createElement('button');
+    reconnectBtn.id = 'reconnectBtn';
+    reconnectBtn.className = 'ghost';
+    reconnectBtn.title = 'Reconnecter';
+    reconnectBtn.style.display = 'inline-flex';
+    reconnectBtn.style.padding = '4px';
+    reconnectBtn.style.marginRight = '4px';
+    reconnectBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">refresh</span>';
+    reconnectBtn.addEventListener('click', async () => {
+      if (isReconnecting) return;
+      isReconnecting = true;
+      setStatus('Reconnexion...', '');
+      try { await apiPost('/api/reconnect'); }
+      catch { setStatus('Non connecté', 'err'); }
+      isReconnecting = false;
+    });
+
+    const powerBtn = document.createElement('button');
+    powerBtn.id = 'powerBtn';
+    powerBtn.className = 'ghost';
+    powerBtn.title = 'Éteindre la TV';
+    powerBtn.style.display = 'inline-flex';
+    powerBtn.style.padding = '4px';
+    powerBtn.style.marginRight = '4px';
+    powerBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">power_settings_new</span>';
+    powerBtn.addEventListener('click', async () => {
+      try { await apiPost('/api/power-off'); } catch {}
+    });
+
     const status = document.createElement('span');
     status.id = 'status';
     status.className = 'status-badge';
     status.textContent = 'Connexion…';
+    
+    statusContainer.appendChild(powerBtn);
+    statusContainer.appendChild(reconnectBtn);
+    statusContainer.appendChild(status);
+
     top.appendChild(brand);
-    top.appendChild(status);
+    top.appendChild(statusContainer);
   }
   // Tabbar / Sidebar
   const bar = document.getElementById('shell-tabbar');
@@ -93,7 +132,53 @@ function renderTopbar() {
     
     const status2 = document.createElement('div');
     status2.className = 'sidebar-status';
-    status2.innerHTML = '<span id="status-desktop" class="status-badge">Connexion…</span>';
+    status2.style.display = 'flex';
+    status2.style.alignItems = 'center';
+    status2.style.flexWrap = 'wrap';
+    status2.style.gap = '8px';
+    
+    const actionGroupDesk = document.createElement('div');
+    actionGroupDesk.style.display = 'flex';
+    actionGroupDesk.style.gap = '8px';
+
+    const powerBtnDesk = document.createElement('button');
+    powerBtnDesk.id = 'powerBtnDesk';
+    powerBtnDesk.className = 'ghost';
+    powerBtnDesk.title = 'Éteindre la TV';
+    powerBtnDesk.style.display = 'inline-flex';
+    powerBtnDesk.style.padding = '6px';
+    powerBtnDesk.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">power_settings_new</span>';
+    powerBtnDesk.addEventListener('click', async () => {
+      try { await apiPost('/api/power-off'); } catch {}
+    });
+
+    const reconnectBtnDesk = document.createElement('button');
+    reconnectBtnDesk.id = 'reconnectBtnDesk';
+    reconnectBtnDesk.className = 'ghost';
+    reconnectBtnDesk.title = 'Reconnecter';
+    reconnectBtnDesk.style.display = 'inline-flex';
+    reconnectBtnDesk.style.padding = '6px';
+    reconnectBtnDesk.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">refresh</span>';
+    reconnectBtnDesk.addEventListener('click', async () => {
+      if (isReconnecting) return;
+      isReconnecting = true;
+      setStatus('Reconnexion...', '');
+      try { await apiPost('/api/reconnect'); }
+      catch { setStatus('Non connecté', 'err'); }
+      isReconnecting = false;
+    });
+
+    const statusDesk = document.createElement('span');
+    statusDesk.id = 'status-desktop';
+    statusDesk.className = 'status-badge';
+    statusDesk.textContent = 'Connexion…';
+    statusDesk.style.flex = '1';
+
+    actionGroupDesk.appendChild(powerBtnDesk);
+    actionGroupDesk.appendChild(reconnectBtnDesk);
+    
+    status2.appendChild(actionGroupDesk);
+    status2.appendChild(statusDesk);
     bar.appendChild(status2);
   }
   ensureNavBackdrop();
@@ -131,31 +216,41 @@ function setStatus(text, cls) {
     el.textContent = text;
     el.className = 'status-badge' + (cls ? ' ' + cls : '');
   });
+
+  ['reconnectBtn', 'reconnectBtnDesk'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'inline-flex';
+  });
 }
 
-async function guardConnection() {
-  try {
-    let status = await getStatus();
-    if (!status.connected) {
-      setStatus('Reconnexion...', '');
-      try {
-        await apiPost('/api/reconnect');
-        status = await getStatus();
-      } catch { /* aucune TV enregistrée : on renvoie vers l'écran de connexion */ }
+let isReconnecting = false;
+window.addEventListener('tv-status', async (e) => {
+  const status = e.detail;
+  window.__tvStatus = status;
+
+  if (!status || !status.connected) {
+    // Si on est déjà sur l'écran d'accueil, on ne redirige pas
+    const isIndex = window.location.pathname.indexOf('index.html') !== -1 || window.location.pathname === '/';
+    
+    if (isReconnecting) return;
+    isReconnecting = true;
+    setStatus('Reconnexion...', '');
+    
+    try {
+      await apiPost('/api/reconnect');
+      // Si réussi, le serveur renverra un SSE avec connected=true.
+    } catch {
+      setStatus('Non connecté', 'err');
     }
-    if (!status.connected) {
-      window.location.href = 'index.html';
-      return null;
-    }
+    isReconnecting = false;
+  } else {
     setStatus(status.host, 'ok');
-    window.__tvStatus = status;
-    return status;
-  } catch {
-    setStatus('Erreur', 'err');
-    return null;
+    if (!guardDone) {
+      guardDone = true;
+      maybeHideLoader();
+    }
   }
-}
-
+});
 // --- Synchronisation du thème avec la base (source de vérité) -----------
 async function syncThemeFromServer() {
   try {
@@ -186,5 +281,6 @@ setTimeout(() => { viewReady = true; maybeHideLoader(); }, 1200);
 renderTopbar();
 switchView(currentView());
 syncThemeFromServer();
-guardConnection().finally(() => { guardDone = true; maybeHideLoader(); });
-setInterval(guardConnection, 8000);
+// Le loader (maybeHideLoader) sera débloqué par le premier event tv-status (qui arrive quasi instantanément).
+// Un petit timeout de sécurité au cas où l'EventSource tarde :
+setTimeout(() => { if (!guardDone) { guardDone = true; maybeHideLoader(); } }, 2000);

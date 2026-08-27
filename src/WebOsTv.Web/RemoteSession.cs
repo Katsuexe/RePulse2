@@ -19,6 +19,10 @@ namespace WebOsTv.Web
         private ApplicationControl? _apps;
         private volatile bool _keyboardVisible;
 
+        private CancellationTokenSource? _pingCts;
+
+        public event Action<RemoteSession>? StatusChanged;
+
         public bool IsConnected => _client != null;
         public string? Host { get; private set; }
 
@@ -59,6 +63,12 @@ namespace WebOsTv.Web
 
                 _db.SaveTvProfile(host, secure, store.TryGetValue("client_key", out var key) ? key : existingKey);
 
+                client.Disconnected += () =>
+                {
+                    // Évite de bloquer le thread de réception WebSocket et gère les locks
+                    _ = Task.Run(async () => await DisconnectAsync());
+                };
+
                 var input = new InputControl(client);
                 await input.ConnectInputAsync();
 
@@ -72,17 +82,56 @@ namespace WebOsTv.Web
 
                 try
                 {
-                    input.SubscribeKeyboardState(visible => _keyboardVisible = visible);
+                    input.SubscribeKeyboardState(visible =>
+                    {
+                        if (_keyboardVisible != visible)
+                        {
+                            _keyboardVisible = visible;
+                            StatusChanged?.Invoke(this);
+                        }
+                    });
                 }
                 catch
                 {
                     // Si la TV/firmware ne supporte pas cette souscription, on continue
                     // sans détection du mode saisie (les lettres restent alors ignorées).
                 }
+
+                _pingCts = new CancellationTokenSource();
+                _ = StartPingLoopAsync(_client, _pingCts.Token);
+
+                StatusChanged?.Invoke(this);
             }
             finally
             {
                 _lock.Release();
+            }
+        }
+
+        private async Task StartPingLoopAsync(WebOsTvClient client, CancellationToken token)
+        {
+            while (!token.IsCancellationRequested)
+            {
+                var intervalSec = _db.GetSettingDouble(AppDatabase.SettingPingInterval, 5);
+                try { await Task.Delay(TimeSpan.FromSeconds(intervalSec), token); }
+                catch (TaskCanceledException) { break; }
+
+                if (token.IsCancellationRequested) break;
+
+                try
+                {
+                    // Ping applicatif (timeout de 3 secondes)
+                    await client.RequestAsync("ssap://api/getServiceList", null, 3);
+                }
+                catch (Exception)
+                {
+                    // Timeout ou erreur réseau : la TV est injoignable silencieusement
+                    if (!token.IsCancellationRequested)
+                    {
+                        _ = Task.Run(async () => await DisconnectAsync());
+                    }
+                    break;
+                }
             }
         }
 
@@ -101,6 +150,13 @@ namespace WebOsTv.Web
 
         private async Task DisconnectInternalAsync()
         {
+            if (_pingCts != null)
+            {
+                _pingCts.Cancel();
+                _pingCts.Dispose();
+                _pingCts = null;
+            }
+
             if (_input != null)
             {
                 // Les erreurs de déconnexion sont ignorées intentionnellement : la
@@ -122,6 +178,8 @@ namespace WebOsTv.Web
             _apps = null;
             Host = null;
             _keyboardVisible = false;
+
+            StatusChanged?.Invoke(this);
         }
 
         /// <summary>

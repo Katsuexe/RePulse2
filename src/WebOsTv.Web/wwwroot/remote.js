@@ -3,22 +3,27 @@
 
 const keylogEl = document.getElementById('keylog');
 const shortcutsBody = document.getElementById('shortcutsBody');
-const shortcutsCard = document.getElementById('shortcutsCard');
+const shortcutsToggle = document.getElementById('shortcutsToggle');
 
-// La carte "Raccourcis clavier" reste repliée par défaut (mobile et desktop) :
-// accès explicite via le triangle, plutôt qu'encombrer la vue au chargement.
+// Toggle du panneau raccourcis
+shortcutsToggle?.addEventListener('click', () => {
+  const open = shortcutsBody.hidden;
+  shortcutsBody.hidden = !open;
+  shortcutsToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+});
 
-// --- Bascule Télécommande / Souris / Lecture (segmented toggle) -----------
 const remoteModeToggle = document.getElementById('remoteModeToggle');
 const dpadModeEl = document.getElementById('dpadMode');
 const mouseModeEl = document.getElementById('mouseMode');
 const mediaModeEl = document.getElementById('mediaMode');
+const tvModeEl = document.getElementById('tvMode');
 
 function setRemoteMode(mode) {
-  if (!remoteModeToggle || !dpadModeEl || !mouseModeEl || !mediaModeEl) return;
+  if (!remoteModeToggle || !dpadModeEl || !mouseModeEl || !mediaModeEl || !tvModeEl) return;
   dpadModeEl.hidden = mode !== 'dpad';
   mouseModeEl.hidden = mode !== 'mouse';
   mediaModeEl.hidden = mode !== 'media';
+  tvModeEl.hidden = mode !== 'tv';
   remoteModeToggle.querySelectorAll('button').forEach(b => {
     b.classList.toggle('active', b.dataset.mode === mode);
   });
@@ -33,8 +38,13 @@ remoteModeToggle?.addEventListener('click', (e) => {
   setRemoteMode(btn.dataset.mode);
 });
 
+let nextIsPlay = false;
 const inFlight = new Set();
 async function sendButton(name, el) {
+  if (name === 'PLAYPAUSE') {
+    name = nextIsPlay ? 'PLAY' : 'PAUSE';
+    nextIsPlay = !nextIsPlay;
+  }
   if (inFlight.has(name)) return;
   inFlight.add(name);
   if (el) el.classList.add('pressed');
@@ -49,7 +59,9 @@ async function sendButton(name, el) {
 }
 
 document.querySelectorAll('[data-btn]').forEach(btn => {
-  btn.addEventListener('click', () => sendButton(btn.dataset.btn, btn));
+  btn.addEventListener('click', () => {
+    sendButton(btn.dataset.btn, btn);
+  });
 });
 
 // --- Clavier PC = télécommande (mapping chargé depuis la base) ---
@@ -96,63 +108,88 @@ function keyToKbdHtml(combo) {
   }).join('<span class="plus">+</span>');
 }
 
+// Icônes par groupe
+const ACTION_GROUP_ICONS = {
+  'Navigation':       'gamepad',
+  'Volume / Chaîne':  'volume_up',
+  'Lecture média':    'play_circle',
+  'Saisie & souris':  'mouse',
+};
+
 function renderShortcuts() {
   if (!shortcutsBody) return;
-  // Inverse le keyMap (action -> [combos]) pour montrer, par action, toutes les touches associées.
+  // Inverse le keyMap (action -> [combos])
   const byAction = {};
   Object.entries(keyMap).forEach(([combo, action]) => {
     (byAction[action] = byAction[action] || []).push(combo);
   });
 
   const html = [];
-  Object.entries(ACTION_GROUPS).forEach(([groupName, actions]) => {
-    const rows = actions
-      .filter(a => byAction[a] && byAction[a].length)
-      .map(a => {
-        const keys = byAction[a].map(keyToKbdHtml).join(' <span class="plus">ou</span> ');
-        return `<div class="shortcut-row"><span class="keys">${keys}</span><span class="action">${ACTION_LABEL[a] || a}</span></div>`;
-      }).join('');
-    if (rows) {
-      html.push(`<div class="shortcut-group"><h3>${groupName}</h3>${rows}</div>`);
-    }
-  });
+  const allGroups = {
+    ...ACTION_GROUPS,
+    'Saisie & souris': ['__clipboard__', '__mouse__', '__escape__', '__digits__'],
+  };
 
-  // Ajouts systémiques (indépendants du mapping utilisateur)
-  html.push(`<div class="shortcut-group"><h3>Saisie & souris</h3>
-    <div class="shortcut-row"><span class="keys">${keyToKbdHtml('Ctrl+v')}</span><span class="action">Coller le presse-papier dans le champ TV</span></div>
-    <div class="shortcut-row"><span class="keys">${keyToKbdHtml('Ctrl+Shift+m')}</span><span class="action">Activer / désactiver la souris</span></div>
-    <div class="shortcut-row"><span class="keys">${keyToKbdHtml('Escape')}</span><span class="action">Quitter le contrôle souris (Pointer Lock)</span></div>
-    <div class="shortcut-row"><span class="keys">${keyToKbdHtml('0')} <span class="plus">…</span> ${keyToKbdHtml('9')}</span><span class="action">Envoyer le chiffre à la TV</span></div>
-  </div>`);
+  const systemRows = [
+    { key: '__clipboard__', kbd: keyToKbdHtml('Ctrl+v'),         label: 'Coller dans le champ TV' },
+    { key: '__mouse__',     kbd: keyToKbdHtml('Ctrl+Shift+m'),   label: 'Activer / désactiver la souris' },
+    { key: '__escape__',    kbd: keyToKbdHtml('Escape'),         label: 'Quitter le Pointer Lock' },
+    { key: '__digits__',    kbd: `${keyToKbdHtml('0')}<span class="plus">…</span>${keyToKbdHtml('9')}`, label: 'Envoyer un chiffre à la TV' },
+  ];
+
+  Object.entries(allGroups).forEach(([groupName, actions]) => {
+    let rows = '';
+    if (groupName === 'Saisie & souris') {
+      rows = systemRows.map(({ kbd, label }) =>
+        `<div class="shortcut-row"><span class="keys">${kbd}</span><span class="action">${label}</span></div>`
+      ).join('');
+    } else {
+      rows = actions
+        .filter(a => byAction[a] && byAction[a].length)
+        .map(a => {
+          const keys = byAction[a].map(keyToKbdHtml).join(' <span class="plus">ou</span> ');
+          return `<div class="shortcut-row"><span class="keys">${keys}</span><span class="action">${ACTION_LABEL[a] || a}</span></div>`;
+        }).join('');
+    }
+    if (!rows) return;
+    const icon = ACTION_GROUP_ICONS[groupName] || 'keyboard';
+    html.push(`
+      <div class="shortcut-group">
+        <div class="shortcut-group-head">
+          <span class="material-symbols-outlined shortcut-group-icon">${icon}</span>
+          <h3>${groupName}</h3>
+        </div>
+        <div class="shortcuts-grid">${rows}</div>
+      </div>`);
+  });
 
   shortcutsBody.innerHTML = html.join('');
 }
+
 
 const mobileKeyboardBanner = document.getElementById('mobileKeyboardBanner');
 const mobileKeyboardInput = document.getElementById('mobileKeyboardInput');
 
 // --- Mode saisie sur la TV : clavier virtuel affiché côté TV --------------
 let keyboardVisible = false;
-async function pollKeyboardState() {
-  try {
-    const status = await getStatus();
-    const isVisible = !!status.keyboardVisible;
-    if (isVisible !== keyboardVisible) {
-      keyboardVisible = isVisible;
-      if (mobileKeyboardBanner) {
-        mobileKeyboardBanner.style.display = isVisible ? 'block' : 'none';
-        if (isVisible) {
-          mobileKeyboardInput.value = '';
-          mobileKeyboardInput._lastVal = '';
-        } else {
-          mobileKeyboardInput.blur();
-        }
+window.addEventListener('tv-status', (e) => {
+  const status = e.detail;
+  if (!status || !status.connected) return;
+  
+  const isVisible = !!status.keyboardVisible;
+  if (isVisible !== keyboardVisible) {
+    keyboardVisible = isVisible;
+    if (mobileKeyboardBanner) {
+      mobileKeyboardBanner.style.display = isVisible ? 'block' : 'none';
+      if (isVisible) {
+        mobileKeyboardInput.value = '';
+        mobileKeyboardInput._lastVal = '';
+      } else {
+        mobileKeyboardInput.blur();
       }
     }
-  } catch { /* on retentera au prochain tick */ }
-}
-pollKeyboardState();
-setInterval(pollKeyboardState, 1200);
+  }
+});
 
 async function typeText(text) { await apiPost('/api/type', { text }); }
 async function deleteText(count = 1) { await apiPost('/api/delete', { count }); }
@@ -192,7 +229,9 @@ function setMouseCaptureUi(active) {
   mouseCaptureActive = active;
   if (!mouseToggleBtn) return;
   mouseToggleBtn.classList.toggle('active', active);
-  mouseToggleBtn.textContent = active ? '🖱️ Souris activée (Échap pour arrêter)' : '🖱️ Activer la souris';
+  mouseToggleBtn.innerHTML = active 
+    ? '<span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 6px;">mouse</span> Souris activée (Échap)' 
+    : '<span class="material-symbols-outlined" style="vertical-align: middle; margin-right: 6px;">mouse</span> Activer la souris';
 }
 
 function toggleMouseCapture() {

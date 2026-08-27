@@ -54,6 +54,8 @@ namespace WebOsTv.Web
         public const string SettingTheme = "theme";
         public static readonly string[] AllowedThemes = new[] { "dark", "light", "auto" };
 
+        public const string SettingPingInterval = "ping_interval";
+
         // Port d'écoute HTTP du serveur. Valeur attendue : entier entre 1 et 65535.
         // Pris en compte au prochain redémarrage (Kestrel ne peut pas changer de
         // port à chaud). Peut aussi être surchargé au démarrage par l'arg --port.
@@ -204,7 +206,7 @@ namespace WebOsTv.Web
                         ("Alt+h", "HOME"), ("Alt+m", "MUTE"),
                         ("+", "VOLUMEUP"), ("-", "VOLUMEDOWN"),
                         ("PageUp", "CHANNELUP"), ("PageDown", "CHANNELDOWN"),
-                        (" ", "PLAY"),
+                        (" ", "PLAYPAUSE"),
                     };
                     foreach (var (key, action) in defaults)
                     {
@@ -252,6 +254,16 @@ namespace WebOsTv.Web
                     migrateLetters.ExecuteNonQuery();
                 }
 
+                // Nettoyage : Suppression des anciens réglages de boutons rapides (abandonnés)
+                using var cleanQuickBtns = conn.CreateCommand();
+                cleanQuickBtns.CommandText = "DELETE FROM settings WHERE key LIKE 'quick_btn_%';";
+                cleanQuickBtns.ExecuteNonQuery();
+
+                // Migration douce : la touche Espace qui était mappée à PLAY par défaut passe à PLAYPAUSE
+                using var migrateSpace = conn.CreateCommand();
+                migrateSpace.CommandText = "UPDATE key_bindings SET action = 'PLAYPAUSE' WHERE key = ' ' AND action = 'PLAY';";
+                migrateSpace.ExecuteNonQuery();
+
                 // Réglages par défaut : on insère chaque clé indépendamment (et
                 // seulement si absente) plutôt qu'en bloc sur base vide comme pour
                 // key_bindings, pour que l'ajout d'un nouveau réglage dans une
@@ -264,6 +276,7 @@ namespace WebOsTv.Web
                     (SettingScrollInvert, "0"),
                     (SettingTheme, "dark"),
                     (SettingHttpPort, DefaultHttpPort.ToString(CultureInfo.InvariantCulture)),
+                    (SettingPingInterval, "5"),
                 };
                 foreach (var (key, value) in defaultSettings)
                 {
@@ -290,7 +303,7 @@ namespace WebOsTv.Web
                         ("Directionnel", new[] { "LEFT", "RIGHT", "UP", "DOWN" }),
                         ("Couleurs", new[] { "RED", "GREEN", "YELLOW", "BLUE" }),
                         ("Chaîne / Volume", new[] { "CHANNELUP", "CHANNELDOWN", "VOLUMEUP", "VOLUMEDOWN", "MUTE" }),
-                        ("Lecture média", new[] { "PLAY", "PAUSE", "STOP", "REWIND", "FASTFORWARD" }),
+                        ("Lecture média", new[] { "PLAY", "PAUSE", "PLAYPAUSE", "STOP", "REWIND", "FASTFORWARD" }),
                         ("Navigation", new[] { "BACK", "EXIT", "ENTER", "HOME", "MENU", "QMENU" }),
                         ("Streaming", new[] { "AMAZON", "NETFLIX" }),
                         ("Affichage", new[] { "3D_MODE", "ASPECT_RATIO", "LIVE_ZOOM", "MAGNIFIER_ZOOM" }),

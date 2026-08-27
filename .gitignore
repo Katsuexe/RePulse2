@@ -35,3 +35,4 @@ Thumbs.db
 # Test results
 TestResults/
 *.db
+release/

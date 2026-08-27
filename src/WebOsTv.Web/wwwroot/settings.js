@@ -1,11 +1,36 @@
-// Vue Paramètres : Apparence (thème), Connexion (TV courante), Souris (sensibilité/scroll),
-// CRUD des mappings clavier -> bouton TV.
+// Vue Paramètres : Apparence (thème), Connexion, Plein écran, Souris,
+// Notification TV, Mappings clavier → refonte en onglets.
 
 // ============================================================================
-// NOTIFICATION À L'ÉCRAN (déplacé depuis Média)
+// NAVIGATION PAR ONGLETS
 // ============================================================================
-const notifyBtn = document.getElementById('notifyBtn');
-const notifyMsg = document.getElementById('notifyMsg');
+const settingsTabs   = document.querySelectorAll('.settings-tab');
+const settingsPanels = document.querySelectorAll('.settings-panel');
+
+function switchSettingsTab(tabName) {
+  settingsTabs.forEach(t => {
+    const active = t.dataset.tab === tabName;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active);
+  });
+  settingsPanels.forEach(p => {
+    p.hidden = p.id !== `settings-panel-${tabName}`;
+  });
+  sessionStorage.setItem('settings-tab', tabName);
+}
+
+settingsTabs.forEach(tab => {
+  tab.addEventListener('click', () => switchSettingsTab(tab.dataset.tab));
+});
+
+// Restaure le dernier onglet visité (ou Général par défaut)
+switchSettingsTab(sessionStorage.getItem('settings-tab') || 'general');
+
+// ============================================================================
+// NOTIFICATION À L'ÉCRAN
+// ============================================================================
+const notifyBtn   = document.getElementById('notifyBtn');
+const notifyMsg   = document.getElementById('notifyMsg');
 const notifyCount = document.getElementById('notifyCount');
 
 function updateNotifyCount() {
@@ -54,7 +79,7 @@ async function applyTheme(theme, persist = true) {
   markActiveTheme(theme);
   if (persist) {
     try { await apiPost('/api/settings/theme', { value: theme }); }
-    catch { /* non bloquant : la préférence locale reste appliquée */ }
+    catch { /* non bloquant */ }
   }
 }
 
@@ -63,23 +88,20 @@ themeSegmented?.querySelectorAll('button').forEach(btn => {
 });
 
 // ============================================================================
-// PLEIN ÉCRAN (seul point de sortie de l'app, cf. fullscreen.js)
+// PLEIN ÉCRAN
 // ============================================================================
-const fsExitBtn = document.getElementById('fsExitBtn');
+const fsExitBtn  = document.getElementById('fsExitBtn');
 const fsEnterBtn = document.getElementById('fsEnterBtn');
-const fsHint = document.getElementById('fsHint');
+const fsHint     = document.getElementById('fsHint');
 
 function refreshFsHint() {
   if (!fsHint || !window.RePulseFullscreen) return;
   fsHint.textContent = window.RePulseFullscreen.isActive()
     ? 'Actuellement en plein écran.'
-    : 'Actuellement en fenêtré — touche/clique n\'importe où pour le réactiver, ou utilise le bouton ci-dessus.';
+    : 'Fenêtré — clique Activer pour revenir en plein écran.';
 }
 
-fsExitBtn?.addEventListener('click', () => {
-  window.RePulseFullscreen?.exit();
-  setTimeout(refreshFsHint, 200);
-});
+fsExitBtn?.addEventListener('click', () => { window.RePulseFullscreen?.exit(); setTimeout(refreshFsHint, 200); });
 fsEnterBtn?.addEventListener('click', () => {
   window.RePulseFullscreen?.setDisabled(false);
   window.RePulseFullscreen?.enter();
@@ -89,31 +111,45 @@ document.addEventListener('fullscreenchange', refreshFsHint);
 refreshFsHint();
 
 // ============================================================================
-// CONNEXION (affichage TV courante)
+// CONNEXION (affichage TV courante et Ping)
 // ============================================================================
 const settingsHostEl = document.getElementById('settingsHost');
-function refreshHostDisplay() {
+const pingSlider = document.getElementById('pingIntervalSlider');
+const pingValueEl = document.getElementById('pingIntervalValue');
+
+function refreshHostDisplay(s) {
   if (!settingsHostEl) return;
-  const s = window.__tvStatus;
   settingsHostEl.textContent = (s && s.host) ? s.host : '—';
 }
-setInterval(refreshHostDisplay, 800);
+window.addEventListener('tv-status', (e) => refreshHostDisplay(e.detail));
+
+async function savePingInterval(value) {
+  try {
+    const res = await apiPost('/api/settings/ping-interval', { value });
+    const body = await res.json();
+    if (pingSlider) pingSlider.value = body.value;
+    if (pingValueEl) pingValueEl.textContent = body.value;
+  } catch { }
+}
+
+pingSlider?.addEventListener('input', () => { if (pingValueEl) pingValueEl.textContent = pingSlider.value; });
+pingSlider?.addEventListener('change', () => savePingInterval(Number(pingSlider.value)));
 
 // ============================================================================
 // SOURIS
 // ============================================================================
-const mouseSlider = document.getElementById('msMouseSlider');
+const mouseSlider  = document.getElementById('msMouseSlider');
 const mouseValueEl = document.getElementById('msMouseValue');
 const mouseMinusBtn = document.getElementById('msMouseMinus');
-const mousePlusBtn = document.getElementById('msMousePlus');
+const mousePlusBtn  = document.getElementById('msMousePlus');
 
-const scrollSlider = document.getElementById('msScrollSlider');
+const scrollSlider  = document.getElementById('msScrollSlider');
 const scrollValueEl = document.getElementById('msScrollValue');
 const scrollMinusBtn = document.getElementById('msScrollMinus');
-const scrollPlusBtn = document.getElementById('msScrollPlus');
+const scrollPlusBtn  = document.getElementById('msScrollPlus');
 
 const scrollInvertEl = document.getElementById('msScrollInvert');
-const msHintEl = document.getElementById('msHint');
+const msHintEl       = document.getElementById('msHint');
 
 let sensitivityMin = 0.1, sensitivityMax = 3.0, sensitivityStep = 0.1;
 function configureSlider(s) { s.min = sensitivityMin; s.max = sensitivityMax; s.step = sensitivityStep; }
@@ -122,13 +158,18 @@ function formatSensitivity(v) { return Number(v).toFixed(1); }
 async function loadInitialSettings() {
   try {
     const settings = await apiGet('/api/settings');
-    sensitivityMin = settings.sensitivityMin;
-    sensitivityMax = settings.sensitivityMax;
+    sensitivityMin  = settings.sensitivityMin;
+    sensitivityMax  = settings.sensitivityMax;
     sensitivityStep = settings.sensitivityStep;
     configureSlider(mouseSlider);
     configureSlider(scrollSlider);
 
-    mouseSlider.value = settings.mouseSensitivity;
+    if (pingSlider) {
+      pingSlider.value = settings.pingInterval || 5;
+      if (pingValueEl) pingValueEl.textContent = settings.pingInterval || 5;
+    }
+
+    mouseSlider.value  = settings.mouseSensitivity;
     mouseValueEl.textContent = formatSensitivity(settings.mouseSensitivity);
     scrollSlider.value = settings.scrollSensitivity;
     scrollValueEl.textContent = formatSensitivity(settings.scrollSensitivity);
@@ -140,59 +181,79 @@ async function loadInitialSettings() {
       markActiveTheme(settings.theme);
     }
   } catch {
-    msHintEl.textContent = "Erreur de chargement des réglages.";
+    if (msHintEl) msHintEl.textContent = 'Erreur de chargement des réglages.';
     markActiveTheme(localStorage.getItem('webostv:theme') || 'dark');
   }
 }
 
 async function saveMouseSensitivity(value) {
   try {
-    const res = await apiPost('/api/settings/mouse-sensitivity', { value });
+    const res  = await apiPost('/api/settings/mouse-sensitivity', { value });
     const body = await res.json();
     mouseSlider.value = body.value;
     mouseValueEl.textContent = formatSensitivity(body.value);
-  } catch { msHintEl.textContent = "Erreur (sensibilité souris)."; }
+  } catch { if (msHintEl) msHintEl.textContent = 'Erreur (sensibilité souris).'; }
 }
 async function saveScrollSensitivity(value) {
   try {
-    const res = await apiPost('/api/settings/scroll-sensitivity', { value });
+    const res  = await apiPost('/api/settings/scroll-sensitivity', { value });
     const body = await res.json();
     scrollSlider.value = body.value;
     scrollValueEl.textContent = formatSensitivity(body.value);
-  } catch { msHintEl.textContent = "Erreur (sensibilité défilement)."; }
+  } catch { if (msHintEl) msHintEl.textContent = 'Erreur (sensibilité défilement).'; }
 }
 async function saveScrollInvert(value) {
   try { await apiPost('/api/settings/scroll-invert', { value }); }
-  catch { msHintEl.textContent = "Erreur (inversion défilement)."; }
+  catch { if (msHintEl) msHintEl.textContent = 'Erreur (inversion défilement).'; }
 }
 
-mouseSlider.addEventListener('input', () => { mouseValueEl.textContent = formatSensitivity(mouseSlider.value); });
-mouseSlider.addEventListener('change', () => saveMouseSensitivity(Number(mouseSlider.value)));
-scrollSlider.addEventListener('input', () => { scrollValueEl.textContent = formatSensitivity(scrollSlider.value); });
-scrollSlider.addEventListener('change', () => saveScrollSensitivity(Number(scrollSlider.value)));
-scrollInvertEl.addEventListener('change', () => saveScrollInvert(scrollInvertEl.checked));
+mouseSlider?.addEventListener('input',  () => { mouseValueEl.textContent = formatSensitivity(mouseSlider.value); });
+mouseSlider?.addEventListener('change', () => saveMouseSensitivity(Number(mouseSlider.value)));
+scrollSlider?.addEventListener('input',  () => { scrollValueEl.textContent = formatSensitivity(scrollSlider.value); });
+scrollSlider?.addEventListener('change', () => saveScrollSensitivity(Number(scrollSlider.value)));
+scrollInvertEl?.addEventListener('change', () => saveScrollInvert(scrollInvertEl.checked));
 
 function clampStep(v) { return Math.min(sensitivityMax, Math.max(sensitivityMin, Math.round(v / sensitivityStep) * sensitivityStep)); }
-mouseMinusBtn.addEventListener('click', () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) - sensitivityStep)));
-mousePlusBtn.addEventListener('click', () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) + sensitivityStep)));
-scrollMinusBtn.addEventListener('click', () => saveScrollSensitivity(clampStep(Number(scrollSlider.value) - sensitivityStep)));
-scrollPlusBtn.addEventListener('click', () => saveScrollSensitivity(clampStep(Number(scrollSlider.value) + sensitivityStep)));
+mouseMinusBtn?.addEventListener('click', () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) - sensitivityStep)));
+mousePlusBtn?.addEventListener('click',  () => saveMouseSensitivity(clampStep(Number(mouseSlider.value) + sensitivityStep)));
+scrollMinusBtn?.addEventListener('click',() => saveScrollSensitivity(clampStep(Number(scrollSlider.value) - sensitivityStep)));
+scrollPlusBtn?.addEventListener('click', () => saveScrollSensitivity(clampStep(Number(scrollSlider.value) + sensitivityStep)));
 
 // ============================================================================
 // TOUCHES (mapping clavier)
 // ============================================================================
-const keyEl = document.getElementById('kbKey');
-const actionEl = document.getElementById('kbAction');
-const customWrap = document.getElementById('kbCustomWrap');
-const customEl = document.getElementById('kbCustom');
-const captureBtn = document.getElementById('kbCapture');
-const saveBtn = document.getElementById('kbSave');
-const resetBtn = document.getElementById('kbReset');
-const hintEl = document.getElementById('kbFormHint');
-const tableBody = document.getElementById('kbTableBody');
-const emptyEl = document.getElementById('kbEmpty');
+const keyEl        = document.getElementById('kbKey');         // input hidden
+const keyDisplayEl = document.getElementById('kbKeyDisplay');  // affichage <kbd>
+const captureLabelEl = document.getElementById('kbCaptureLabel');
+const actionEl     = document.getElementById('kbAction');
+const customWrap   = document.getElementById('kbCustomWrap');
+const customEl     = document.getElementById('kbCustom');
+const captureBtn   = document.getElementById('kbCapture');
+const saveBtn      = document.getElementById('kbSave');
+const resetBtn     = document.getElementById('kbReset');
+const hintEl       = document.getElementById('kbFormHint');
+const bindingsListEl = document.getElementById('kbBindingsList');
+const emptyEl      = document.getElementById('kbEmpty');
+
+function renderCapturedKey(combo) {
+  if (!keyDisplayEl) return;
+  keyDisplayEl.innerHTML = '';
+  if (!combo) return;
+  combo.split('+').forEach((part, i) => {
+    if (i > 0) {
+      const plus = document.createElement('span');
+      plus.className = 'kb-chip-arrow';
+      plus.textContent = '+';
+      keyDisplayEl.appendChild(plus);
+    }
+    const kbd = document.createElement('kbd');
+    kbd.textContent = part;
+    keyDisplayEl.appendChild(kbd);
+  });
+}
 
 async function buildActionOptions() {
+  if (!actionEl) return;
   actionEl.innerHTML = '';
   try {
     const groups = await apiGet('/api/tv-actions');
@@ -206,56 +267,62 @@ async function buildActionOptions() {
       });
       actionEl.appendChild(optgroup);
     });
-  } catch { hintEl.textContent = "Erreur de chargement des actions TV."; }
+  } catch { if (hintEl) hintEl.textContent = 'Erreur de chargement des actions TV.'; }
   const custom = document.createElement('option');
   custom.value = '__custom__'; custom.textContent = 'Personnalisé…';
   actionEl.appendChild(custom);
 }
 
-actionEl.addEventListener('change', () => {
-  customWrap.style.display = actionEl.value === '__custom__' ? 'flex' : 'none';
+actionEl?.addEventListener('change', () => {
+  if (customWrap) customWrap.style.display = actionEl.value === '__custom__' ? 'flex' : 'none';
 });
 
-function keyLabel(key) { return comboLabel(key); }
-
 let capturing = false;
-captureBtn.addEventListener('click', () => {
+captureBtn?.addEventListener('click', () => {
   if (capturing) return;
   capturing = true;
-  captureBtn.textContent = 'Appuie sur une touche…';
+  captureBtn.classList.add('capturing');
+  if (captureLabelEl) captureLabelEl.textContent = 'Appuie sur une touche…';
   const onKey = (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
-    keyEl.value = comboFromEvent(e);
+    const combo = comboFromEvent(e);
+    if (keyEl) keyEl.value = combo;
+    renderCapturedKey(comboLabel(combo));
     capturing = false;
-    captureBtn.textContent = 'Capturer';
+    captureBtn.classList.remove('capturing');
+    if (captureLabelEl) captureLabelEl.textContent = 'Capturer une touche…';
     window.removeEventListener('keydown', onKey, true);
   };
   window.addEventListener('keydown', onKey, true);
 });
 
 function resetForm() {
-  keyEl.value = ''; actionEl.selectedIndex = 0;
-  customWrap.style.display = 'none'; customEl.value = '';
-  hintEl.textContent = '';
+  if (keyEl) keyEl.value = '';
+  renderCapturedKey('');
+  if (actionEl) actionEl.selectedIndex = 0;
+  if (customWrap) customWrap.style.display = 'none';
+  if (customEl) customEl.value = '';
+  if (hintEl) hintEl.textContent = '';
 }
-resetBtn.addEventListener('click', resetForm);
+resetBtn?.addEventListener('click', resetForm);
 
-saveBtn.addEventListener('click', async () => {
-  const key = keyEl.value;
-  const action = actionEl.value === '__custom__' ? customEl.value.trim().toUpperCase() : actionEl.value;
-  if (!key)    { hintEl.textContent = "Capture une touche avant d'enregistrer."; return; }
-  if (!action) { hintEl.textContent = 'Choisis ou saisis une action.'; return; }
+saveBtn?.addEventListener('click', async () => {
+  const key    = keyEl?.value;
+  const action = actionEl?.value === '__custom__' ? customEl?.value.trim().toUpperCase() : actionEl?.value;
+  if (!key)    { if (hintEl) hintEl.textContent = "Capture une touche avant d'enregistrer."; return; }
+  if (!action) { if (hintEl) hintEl.textContent = 'Choisis ou saisis une action.'; return; }
   try {
     await apiPost('/api/keybindings', { key, action });
-    resetForm(); await loadBindings();
+    resetForm();
+    await loadBindings();
     if (window.loadKeyBindings) await window.loadKeyBindings();
-  } catch { hintEl.textContent = "Erreur lors de l'enregistrement."; }
+  } catch { if (hintEl) hintEl.textContent = "Erreur lors de l'enregistrement."; }
 });
 
 async function deleteBinding(key) {
-  if (!confirm(`Supprimer le mapping pour "${keyLabel(key)}" ?`)) return;
+  if (!confirm(`Supprimer le mapping pour "${comboLabel(key)}" ?`)) return;
   try {
     const res = await fetch(`/api/keybindings/${encodeURIComponent(key)}`, { method: 'DELETE' });
     if (!res.ok) throw new Error(await res.text());
@@ -265,33 +332,73 @@ async function deleteBinding(key) {
 }
 
 function editBinding(key, action) {
-  keyEl.value = key;
-  const known = actionEl.querySelector(`option[value="${CSS.escape(action)}"]`);
-  if (known) { actionEl.value = action; customWrap.style.display = 'none'; }
-  else { actionEl.value = '__custom__'; customEl.value = action; customWrap.style.display = 'flex'; }
-  hintEl.textContent = `Modification de "${keyLabel(key)}" — enregistre pour mettre à jour.`;
+  if (keyEl) keyEl.value = key;
+  renderCapturedKey(comboLabel(key));
+  const known = actionEl?.querySelector(`option[value="${CSS.escape(action)}"]`);
+  if (known) {
+    actionEl.value = action;
+    if (customWrap) customWrap.style.display = 'none';
+  } else {
+    if (actionEl) actionEl.value = '__custom__';
+    if (customEl) customEl.value = action;
+    if (customWrap) customWrap.style.display = 'flex';
+  }
+  if (hintEl) hintEl.textContent = `Modification de "${comboLabel(key)}" — enregistre pour mettre à jour.`;
+  // Naviguer vers l'onglet clavier si besoin
+  switchSettingsTab('keyboard');
 }
 
 async function loadBindings() {
+  if (!bindingsListEl) return;
   try {
-    const map = await apiGet('/api/keybindings');
+    const map     = await apiGet('/api/keybindings');
     const entries = Object.entries(map).sort((a, b) => a[0].localeCompare(b[0]));
-    tableBody.innerHTML = '';
-    emptyEl.style.display = entries.length ? 'none' : 'block';
+    bindingsListEl.innerHTML = '';
+    if (emptyEl) emptyEl.style.display = entries.length ? 'none' : 'block';
+
     entries.forEach(([key, action]) => {
-      const tr = document.createElement('tr');
-      const tdKey = document.createElement('td'); tdKey.textContent = keyLabel(key);
-      const tdAction = document.createElement('td'); tdAction.textContent = action;
-      const tdOps = document.createElement('td');
+      const chip = document.createElement('div');
+      chip.className = 'kb-chip';
+
+      // Touche affichée comme <kbd>
+      const keySpan = document.createElement('span');
+      keySpan.className = 'kb-chip-key';
+      keySpan.textContent = comboLabel(key);
+
+      // Flèche
+      const arrow = document.createElement('span');
+      arrow.className = 'kb-chip-arrow';
+      arrow.textContent = '→';
+
+      // Action
+      const actionSpan = document.createElement('span');
+      actionSpan.className = 'kb-chip-action';
+      actionSpan.textContent = action;
+
+      // Boutons ops
+      const ops = document.createElement('div');
+      ops.className = 'kb-chip-ops';
+
       const editB = document.createElement('button');
-      editB.textContent = 'Modifier'; editB.type = 'button'; editB.className = 'ghost';
+      editB.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">edit</span>';
+      editB.type = 'button'; editB.className = 'ghost';
+      editB.title = 'Modifier';
       editB.addEventListener('click', () => editBinding(key, action));
+
       const delB = document.createElement('button');
-      delB.textContent = 'Supprimer'; delB.type = 'button'; delB.className = 'ghost';
+      delB.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px">delete</span>';
+      delB.type = 'button'; delB.className = 'ghost';
+      delB.title = 'Supprimer';
+      delB.style.color = 'var(--danger)';
       delB.addEventListener('click', () => deleteBinding(key));
-      tdOps.appendChild(editB); tdOps.appendChild(delB);
-      tr.appendChild(tdKey); tr.appendChild(tdAction); tr.appendChild(tdOps);
-      tableBody.appendChild(tr);
+
+      ops.appendChild(editB);
+      ops.appendChild(delB);
+      chip.appendChild(keySpan);
+      chip.appendChild(arrow);
+      chip.appendChild(actionSpan);
+      chip.appendChild(ops);
+      bindingsListEl.appendChild(chip);
     });
   } catch { setStatus('Erreur de chargement', 'err'); }
 }

@@ -7,6 +7,7 @@ namespace WebOsTv.Web.Endpoints
         internal static void Map(WebApplication app)
         {
             app.MapGet("/api/status", GetStatus);
+            app.MapGet("/api/events", HandleEvents);
             app.MapPost("/api/reconnect", Reconnect);
             app.MapPost("/api/connect", Connect);
             app.MapPost("/api/disconnect", Disconnect);
@@ -16,6 +17,53 @@ namespace WebOsTv.Web.Endpoints
 
         private static IResult GetStatus(RemoteSession session)
             => Results.Ok(new { connected = session.IsConnected, host = session.Host, keyboardVisible = session.KeyboardVisible });
+
+        private static async Task HandleEvents(HttpContext ctx, RemoteSession session)
+        {
+            ctx.Response.Headers.Append("Content-Type", "text/event-stream");
+            ctx.Response.Headers.Append("Cache-Control", "no-cache");
+            ctx.Response.Headers.Append("Connection", "keep-alive");
+
+            // Envoi de l'état initial
+            await SendStatusAsync(ctx.Response, session);
+
+            var tcs = new TaskCompletionSource();
+            using var reg = ctx.RequestAborted.Register(() => tcs.TrySetResult());
+
+            void OnStatusChanged(RemoteSession s)
+            {
+                _ = SendStatusAsync(ctx.Response, s);
+            }
+
+            session.StatusChanged += OnStatusChanged;
+            try
+            {
+                await tcs.Task; // Attend la déconnexion du client
+            }
+            finally
+            {
+                session.StatusChanged -= OnStatusChanged;
+            }
+        }
+
+        private static async Task SendStatusAsync(HttpResponse response, RemoteSession session)
+        {
+            try
+            {
+                var data = System.Text.Json.JsonSerializer.Serialize(new 
+                { 
+                    connected = session.IsConnected, 
+                    host = session.Host, 
+                    keyboardVisible = session.KeyboardVisible 
+                });
+                await response.WriteAsync($"data: {data}\n\n");
+                await response.Body.FlushAsync();
+            }
+            catch
+            {
+                // Ignore (client parti)
+            }
+        }
 
         private static async Task<IResult> Reconnect(RemoteSession session)
         {
