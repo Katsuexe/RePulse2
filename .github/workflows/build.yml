@@ -21,10 +21,15 @@ jobs:
           echo "dotnet=$([ -n "$(find . -name '*.csproj' -print -quit)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "android=$([ -n "$(find . -name gradlew -print -quit)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
-  windows-exe:
+  desktop:
+    name: ${{ matrix.rid }}
     needs: detect
     if: needs.detect.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: [win-x64, linux-x64]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -33,25 +38,32 @@ jobs:
             8.0.x
             9.0.x
             10.0.x
-      - name: Publish win-x64
+      - name: Publish ${{ matrix.rid }}
         run: |
           mapfile -t projects < <(grep -rlE --include='*.csproj' '<OutputType>(Win)?Exe</OutputType>|Sdk="Microsoft\.NET\.Sdk\.Web"' . || true)
           if [ ${#projects[@]} -eq 0 ]; then echo "::error::Aucun projet exécutable trouvé"; exit 1; fi
           for p in "${projects[@]}"; do
-            dotnet publish "$p" -c Release -r win-x64 --self-contained \
+            dotnet publish "$p" -c Release -r ${{ matrix.rid }} --self-contained \
               -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
               -p:EnableWindowsTargeting=true \
               -o "out/$(basename "$p" .csproj)"
           done
+      # tar conserve le droit d'exécution, perdu sinon par upload-artifact
+      - name: Archive Linux
+        if: matrix.rid == 'linux-x64'
+        run: |
+          tar -czf repulse-linux-x64.tar.gz -C out .
       - uses: actions/upload-artifact@v6
         with:
-          name: repulse-win-x64
-          path: out/
+          name: repulse-${{ matrix.rid }}
+          path: ${{ matrix.rid == 'linux-x64' && 'repulse-linux-x64.tar.gz' || 'out/' }}
           if-no-files-found: error
 
   android-apk:
     needs: detect
-    if: needs.detect.outputs.android == 'true'
+    # Android désactivé pour le moment. Pour le réactiver :
+    # if: needs.detect.outputs.android == 'true'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
