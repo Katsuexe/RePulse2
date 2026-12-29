@@ -16,4 +16,12 @@
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
   </PropertyGroup>
 
+  <!-- Bibliothèque statique inutile à l'exécution : on la retire avant le bundle -->
+  <Target Name="ExcludeStaticNativeLibs" BeforeTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(Extension)' == '.a'" />
+    </ItemGroup>
+  </Target>
+
 </Project>
