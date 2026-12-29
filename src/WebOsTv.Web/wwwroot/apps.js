@@ -8,7 +8,7 @@ const appsFilterEl = document.getElementById('appsFilter');
 function iconProxyUrl(tvIconUrl, bust) {
   const params = new URLSearchParams({ url: tvIconUrl });
   if (bust) params.set('v', String(bust));
-  return `/api/app-icon?${params.toString()}`;
+  return apiUrl(`/api/app-icon?${params.toString()}`);
 }
 
 function appFallbackColor(seed) {

@@ -324,7 +324,7 @@ saveBtn?.addEventListener('click', async () => {
 async function deleteBinding(key) {
   if (!confirm(`Supprimer le mapping pour "${comboLabel(key)}" ?`)) return;
   try {
-    const res = await fetch(`/api/keybindings/${encodeURIComponent(key)}`, { method: 'DELETE' });
+    const res = await fetch(apiUrl(`/api/keybindings/${encodeURIComponent(key)}`), { method: 'DELETE' });
     if (!res.ok) throw new Error(await res.text());
     await loadBindings();
     if (window.loadKeyBindings) await window.loadKeyBindings();

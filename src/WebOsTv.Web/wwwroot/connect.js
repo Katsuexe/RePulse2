@@ -142,3 +142,15 @@ connectBtn.addEventListener('click', async () => {
 hostInput.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') connectBtn.click();
 });
+
+// Adresse du serveur (utile quand l'interface est embarquée, ex. Android).
+const apiBaseInput = document.getElementById('apiBase');
+apiBaseInput.value = getApiBase();
+document.getElementById('apiBaseSave').addEventListener('click', () => {
+  try {
+    setApiBase(apiBaseInput.value);
+    window.location.reload();
+  } catch (err) {
+    connectStatusEl.textContent = err.message;
+  }
+});

@@ -43,11 +43,20 @@ namespace WebOsTv.Web
             // /api/settings/port puissent le renvoyer sans capturer de variable locale.
             builder.Services.AddSingleton(new EffectivePort(effectivePort));
 
+            // Seules les origines d'une application embarquée sont autorisées :
+            // un site web quelconque ne doit pas pouvoir piloter la TV.
+            builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
+                .WithOrigins("http://localhost", "https://localhost", "capacitor://localhost",
+                             "https://appassets.androidplatform.net")
+                .AllowAnyHeader()
+                .AllowAnyMethod()));
+
             var app = builder.Build();
             App = app;
 
             app.UseDefaultFiles();
             app.UseStaticFiles();
+            app.UseCors();
 
             // Reconnexion auto à la dernière TV connue (lue en base), tentée au
             // démarrage du serveur sans bloquer le lancement de l'API : si la TV est

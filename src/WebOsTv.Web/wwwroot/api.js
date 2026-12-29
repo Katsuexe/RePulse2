@@ -1,12 +1,25 @@
 // Petit helper partagé pour appeler l'API du serveur WebOsTv.Web.
+// Adresse du serveur : vide = même origine (navigateur servi par le serveur).
+// Une application Android embarquant ces pages la renseigne une fois.
+const API_BASE_KEY = 'repulse:apiBase';
+function getApiBase() {
+  try { return localStorage.getItem(API_BASE_KEY) || ''; } catch { return ''; }
+}
+function setApiBase(url) {
+  const value = url.trim().replace(/\/+$/, '');
+  if (value && !/^https?:\/\//i.test(value)) throw new Error('L’adresse doit commencer par http://');
+  localStorage.setItem(API_BASE_KEY, value);
+}
+function apiUrl(path) { return getApiBase() + path; }
+
 async function apiGet(path) {
-  const res = await fetch(path);
+  const res = await fetch(apiUrl(path));
   if (!res.ok) throw new Error(await res.text().catch(() => res.statusText));
   return res.json();
 }
 
 async function apiPost(path, body) {
-  const res = await fetch(path, {
+  const res = await fetch(apiUrl(path), {
     method: 'POST',
     headers: body ? { 'Content-Type': 'application/json' } : undefined,
     body: body ? JSON.stringify(body) : undefined
@@ -23,7 +36,7 @@ async function getStatus() {
 }
 
 // --- SSE (Server-Sent Events) pour le statut en temps réel -----------
-const evtSource = new EventSource('/api/events');
+const evtSource = new EventSource(apiUrl('/api/events'));
 evtSource.onmessage = (e) => {
   try {
     const status = JSON.parse(e.data);
