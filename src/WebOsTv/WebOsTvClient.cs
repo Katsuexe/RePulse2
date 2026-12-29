@@ -40,15 +40,6 @@ namespace WebOsTv
             }
         }
 
-        private const string Signature = "eyJhbGdvcml0aG0iOiJSU0EtU0hBMjU2Iiwia2V5SWQiOiJ0ZXN0LXNpZ25pbm" +
-                                          "ctY2VydCIsInNpZ25hdHVyZVZlcnNpb24iOjF9.hrVRgjCwXVvE2OOSpDZ58hR" +
-                                          "+59aFNwYDyjQgKk3auukd7pcegmE2CzPCa0bJ0ZsRAcKkCTJrWo5iDzNhMBWRy" +
-                                          "aMOv5zWSrthlf7G128qvIlpMT0YNY+n/FaOHE73uLrS/g7swl3/qH/BGFG2Hu4" +
-                                          "RlL48eb3lLKqTt2xKHdCs6Cd4RMfJPYnzgvI4BNrFUKsjkcu+WD4OO2A27Pq1n" +
-                                          "50cMchmcaXadJhGrOqH5YmHdOCj5NSHzJYrsW0HPlpuAx/ECMeIZYDh6RMqaFM" +
-                                          "2DXzdKX9NmmyqzJ3o/0lkk/N97gfVRLW5hA29yeAwaCViZNCP8iC9aO0q9fQoj" +
-                                          "oa7NQnAtw==";
-
         public WebOsTvClient(string host, bool secure = false, IWebSocket? ws = null)
         {
             Url = secure ? $"wss://{host}:3001/" : $"ws://{host}:3000/";
@@ -155,7 +146,10 @@ namespace WebOsTv
                     }
                     else
                     {
-                        throw new InvalidOperationException("Failed to register.");
+                        var reason = root.TryGetProperty("error", out var errorProp)
+                            ? errorProp.GetString()
+                            : root.GetRawText();
+                        throw new InvalidOperationException($"Failed to register: {reason}");
                     }
                 }
             }
@@ -327,15 +321,6 @@ namespace WebOsTv
 
         private static object GetRegistrationPayload(string? clientKey)
         {
-            var signedPermissions = new[]
-            {
-                "TEST_SECURE", "CONTROL_INPUT_TEXT", "CONTROL_MOUSE_AND_KEYBOARD",
-                "READ_INSTALLED_APPS", "READ_LGE_SDX", "READ_NOTIFICATIONS", "SEARCH",
-                "WRITE_SETTINGS", "WRITE_NOTIFICATION_ALERT", "CONTROL_POWER",
-                "READ_CURRENT_CHANNEL", "READ_RUNNING_APPS", "READ_UPDATE_INFO",
-                "UPDATE_FROM_REMOTE_APP", "READ_LGE_TV_INPUT_EVENTS", "READ_TV_CURRENT_TIME"
-            };
-
             var permissions = new[]
             {
                 "LAUNCH", "LAUNCH_WEBAPP", "APP_TO_APP", "CLOSE", "TEST_OPEN", "TEST_PROTECTED",
@@ -350,14 +335,12 @@ namespace WebOsTv
                 "READ_TV_PROGRAM_INFO", "CONTROL_BOX_CHANNEL", "READ_TV_ACR_AUTH_TOKEN", "READ_TV_CONTENT_STATE",
                 "READ_TV_CURRENT_TIME", "ADD_LAUNCHER_CHANNEL", "SET_CHANNEL_SKIP", "RELEASE_CHANNEL_SKIP",
                 "CONTROL_CHANNEL_BLOCK", "DELETE_SELECT_CHANNEL", "CONTROL_CHANNEL_GROUP", "SCAN_TV_CHANNELS",
-                "CONTROL_TV_POWER", "CONTROL_WOL"
-            };
-
-            var localizedAppNames = new Dictionary<string, string>
-            {
-                [""] = "LG Remote App",
-                ["ko-KR"] = "리모컨 앱",
-                ["zxx-XX"] = "ЛГ Rэмotэ AПП"
+                "CONTROL_TV_POWER", "CONTROL_WOL",
+                // Auparavant déclarées dans le bloc signé
+                "TEST_SECURE", "CONTROL_INPUT_TEXT", "CONTROL_MOUSE_AND_KEYBOARD",
+                "READ_INSTALLED_APPS", "READ_LGE_SDX", "READ_NOTIFICATIONS", "SEARCH",
+                "WRITE_SETTINGS", "WRITE_NOTIFICATION_ALERT", "READ_UPDATE_INFO",
+                "UPDATE_FROM_REMOTE_APP", "READ_LGE_TV_INPUT_EVENTS"
             };
 
             var payload = new Dictionary<string, object>
@@ -367,25 +350,7 @@ namespace WebOsTv
                 {
                     ["appVersion"] = "1.1",
                     ["manifestVersion"] = 1,
-                    ["permissions"] = permissions,
-                    ["signatures"] = new[]
-                    {
-                        new Dictionary<string, object>
-                        {
-                            ["signature"] = Signature,
-                            ["signatureVersion"] = 1
-                        }
-                    },
-                    ["signed"] = new Dictionary<string, object>
-                    {
-                        ["appId"] = "com.lge.test",
-                        ["created"] = "20140509",
-                        ["localizedAppNames"] = localizedAppNames,
-                        ["localizedVendorNames"] = new Dictionary<string, string> { [""] = "LG Electronics" },
-                        ["permissions"] = signedPermissions,
-                        ["serial"] = "2f930e2d2cfe083771f68e4fe7bb07",
-                        ["vendorId"] = "com.lge"
-                    }
+                    ["permissions"] = permissions
                 },
                 ["pairingType"] = "PROMPT"
             };
