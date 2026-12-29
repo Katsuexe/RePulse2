@@ -40,6 +40,10 @@ namespace WebOsTv
             });
             var messageBytes = Encoding.ASCII.GetBytes(message);
 
+            // Service propre aux TV LG webOS : répond même si le rendu DLNA ne répond pas
+            const string webOsService = "urn:lge-com:service:webos-second-screen:1";
+            var webOsBytes = Encoding.ASCII.GetBytes(message.Replace($"ST: {service}", $"ST: {webOsService}"));
+
             // Récupérer toutes les adresses IPv4 actives locales pour scanner sur chaque interface
             var localIps = GetLocalIPv4Addresses();
 
@@ -61,6 +65,7 @@ namespace WebOsTv
                         try
                         {
                             await udpClient.Client.SendToAsync(new ArraySegment<byte>(messageBytes), SocketFlags.None, endPoint);
+                            await udpClient.Client.SendToAsync(new ArraySegment<byte>(webOsBytes), SocketFlags.None, endPoint);
                         }
                         catch
                         {
@@ -77,7 +82,16 @@ namespace WebOsTv
                                 var responseText = Encoding.UTF8.GetString(result.Buffer);
                                 var location = ReadLocation(responseText);
 
-                                if (!string.IsNullOrEmpty(location))
+                                if (!string.IsNullOrEmpty(location) &&
+                                    responseText.Contains(webOsService, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    // Réponse spécifique LG : aucune autre vérification nécessaire
+                                    lock (locations)
+                                    {
+                                        locations.Add(location);
+                                    }
+                                }
+                                else if (!string.IsNullOrEmpty(location))
                                 {
                                     bool isNew;
                                     lock (seen)
