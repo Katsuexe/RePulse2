@@ -1,0 +1,71 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      dotnet: ${{ steps.d.outputs.dotnet }}
+      android: ${{ steps.d.outputs.android }}
+    steps:
+      - uses: actions/checkout@v5
+      - id: d
+        run: |
+          echo "dotnet=$([ -n "$(find . -name '*.csproj' -print -quit)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "android=$([ -n "$(find . -name gradlew -print -quit)" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+
+  windows-exe:
+    needs: detect
+    if: needs.detect.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+      - name: Publish win-x64
+        run: |
+          mapfile -t projects < <(grep -rlE --include='*.csproj' '<OutputType>(Win)?Exe</OutputType>|Sdk="Microsoft\.NET\.Sdk\.Web"' . || true)
+          if [ ${#projects[@]} -eq 0 ]; then echo "::error::Aucun projet exécutable trouvé"; exit 1; fi
+          for p in "${projects[@]}"; do
+            dotnet publish "$p" -c Release -r win-x64 --self-contained \
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+              -p:EnableWindowsTargeting=true \
+              -o "out/$(basename "$p" .csproj)"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: repulse-win-x64
+          path: out/
+          if-no-files-found: error
+
+  android-apk:
+    needs: detect
+    if: needs.detect.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build APK debug
+        run: |
+          while IFS= read -r g; do
+            (cd "$(dirname "$g")" && bash ./gradlew assembleDebug)
+          done < <(find . -name gradlew)
+      - uses: actions/upload-artifact@v6
+        with:
+          name: repulse-apk
+          path: '**/build/outputs/apk/**/*.apk'
+          if-no-files-found: error
