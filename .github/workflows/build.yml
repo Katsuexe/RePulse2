@@ -46,8 +46,14 @@ jobs:
             dotnet publish "$p" -c Release -r ${{ matrix.rid }} --self-contained \
               -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
               -p:EnableWindowsTargeting=true \
-              -o "out/$(basename "$p" .csproj)"
+              -o out
           done
+          # Lanceur principal à la racine, comme dans src/build_release.sh
+          ext=""
+          if [[ "${{ matrix.rid }}" == win-* ]]; then ext=".exe"; fi
+          mv "out/WebOsTv.Desktop$ext" "out/Repulse$ext"
+          find out -name '*.pdb' -delete
+          find out -name web.config -delete
       # tar conserve le droit d'exécution, perdu sinon par upload-artifact
       - name: Archive Linux
         if: matrix.rid == 'linux-x64'
